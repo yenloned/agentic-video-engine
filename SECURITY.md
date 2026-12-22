@@ -23,4 +23,6 @@ Do not request passwords in Agent chat. Do not print access tokens. The engine n
 
 Open a private security advisory on the GitHub repository, or contact the maintainers without including live credentials in the report.
 
+Public issues and pull requests are welcome for ordinary bugs and engine changes. Do not use a public issue to report a vulnerability or to share private project files.
+
 If a secret was committed, stop. Do not rewrite history automatically. Rotate the credential and report the exposure.

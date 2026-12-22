@@ -23,6 +23,6 @@ Checked 2026-12-22 on the implementation machine. No Higgsfield credits were spe
 | Job status tracking | UNTESTED | `generate get` / `wait` exist |
 | Local asset retrieval | UNTESTED | Depends on completed job URLs |
 | Offline assembly | VERIFIED | Local FFmpeg fixture test |
-| Privacy gitignore | VERIFIED | `workspace/` ignored after Git init |
+| Privacy gitignore | VERIFIED | `workspace/` ignored after Git init; public layout lives in `examples/sample-project/` |
 
 Do not treat the complete paid pipeline as working until the AUTH_REQUIRED rows are rechecked after login.

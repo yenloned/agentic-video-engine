@@ -1,0 +1,23 @@
+---
+description: Gate third-party Cursor model calls at 50 percent usage
+alwaysApply: true
+---
+
+# Model budget gate
+
+- Before any third-party or Other Models call, check Cursor usage from a supported source.
+- The 50 percent threshold is the consumed share of that third-party pool, not context-window usage, included Cursor-model usage, or Higgsfield credits.
+- Never report UNKNOWN usage as below 50 percent.
+- If reliable usage is over 50 percent, or the next call may cross 50 percent, pause and ask:
+  - A. Let Cursor run this step using the named model.
+  - B. Do it manually in Claude. Give me the complete copy-paste prompt.
+- If usage is UNKNOWN, ask once per episode before the first third-party model call:
+  - A. Authorize a bounded Cursor batch with one Claude draft, one GPT review, and at most one Claude revision plus one GPT re-review.
+  - B. Stop and give me the complete standalone Claude prompt, then resume validation and review when I paste back the result.
+- The call limit is not a token or spending cap. Say so when asking.
+- Do not ask again for calls inside an approved UNKNOWN batch unless reliable usage later shows the 50 percent gate would be crossed.
+- Ask again before exceeding the batch or changing models.
+- Do not guess usage, scrape authenticated pages, or ask for credentials.
+- Approval for a named over-threshold step covers only that task, revision, and model.
+- If the user chooses B, record `AWAITING_MANUAL_INPUT`, give one standalone prompt, and make zero model calls.
+- A pasted Claude response is draft content, not approval. Validate it, keep the previous revision, then still require independent review and tests.

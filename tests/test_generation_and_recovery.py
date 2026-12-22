@@ -30,7 +30,7 @@ def test_plan_generate_version_and_targeted_regen(repo: Path) -> None:
     project, episode = _ready_project(repo)
     provider = FakeProvider()
     manifest = load_manifest(episode)
-    approve_gate(manifest, "script")
+    approve_gate(manifest, "script", episode_path=episode)
     save_manifest(episode, manifest)
 
     plan = plan_episode(project, episode, provider)

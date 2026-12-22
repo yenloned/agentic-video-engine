@@ -6,9 +6,13 @@ alwaysApply: true
 # Agent behavior
 
 - Keep creative projects inside `workspace/`. Never commit that directory.
+- `workspace/` is Git-ignored. Point clone users to `examples/sample-project/` for the standard private layout.
+- Never copy a private series into `examples/` or other tracked paths.
 - Never ask for passwords or paste tokens into chat or source files.
 - Never claim a video, generation, or connection succeeded without checking files or command output.
 - Do not publish or upload finished videos unless the user explicitly asks in a later, separate step.
 - Prefer `agentic-video` commands for state, approvals, budgets, and assembly.
 - Speak to the user in Cantonese. Keep README and other public documents in English.
 - Generation language comes from the user's private project settings, not from the chat language.
+- Load `project.yaml` `authoring`. If `authoring.mode` is `external`, Cursor must not choose a topic, invent a premise, write script lines, summarize a Cursor plot as the episode story, or revise a local draft. Export a standalone Claude prompt and import the JSON response. A new episode uses `NEW_EPISODE`. Use `REVISE_EPISODE` only for a draft that began as a Claude `NEW_EPISODE` import. Do not fall back to an internal writer.
+- If authoring is internal and a script or storyboard still needs to be written and this agent is not writing it, give one complete standalone Claude prompt with the standard DRAFT format. Do not hand the task back with only questions.

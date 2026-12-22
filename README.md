@@ -7,7 +7,7 @@ Open-source AI video engine for Cursor. You approve the story and the spending. 
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![GitHub](https://img.shields.io/badge/GitHub-yenloned%2Fagentic--video--engine-181717?logo=github)](https://github.com/yenloned/agentic-video-engine)
 
-Your characters, scripts, and generated files stay in a private `workspace/` folder. They are not uploaded to GitHub.
+Your characters, scripts, and generated files stay in a private `workspace/` folder. They are not uploaded to GitHub. After you clone the repository, inspect `examples/sample-project/` for the standard private layout.
 
 This project is for people who want an agent-driven video pipeline: Cursor or another coding agent runs the CLI, private series files stay local, and paid generation waits for approval.
 
@@ -65,20 +65,70 @@ This copies the public templates into:
 workspace/projects/my-series/
 ```
 
+`workspace/` is Git-ignored, so a committed `workspace-example/` folder would not survive in the public repository. The standard layout is published in `examples/sample-project/` instead. That folder uses placeholder characters only.
+
+```text
+my-series/
+  project.yaml
+  characters.yaml
+  character-bible.md
+  art-style.md
+  storytelling.md
+  narrator.yaml
+  narrator-bible.md
+  scriptwriting-rules.md
+  quality-checklist.md
+  production-guidelines.md
+  branding.md
+  script.example.md
+  storyboard.example.json
+  references/
+    README.md
+    character-sheets/
+  episodes/
+  outputs/
+```
+
 Edit these files:
 
-- `project.yaml` — language, models, budget, output size
+- `project.yaml` — language, models, budget, output size, optional `story_pov`
 - `characters.yaml` — characters
+- `character-bible.md` — names, relationships, and visual locks
 - `art-style.md` — visual style
 - `storytelling.md` — story rules
 - `narrator.yaml` — narrator language, style, and voice
-- `references/` — character reference images, if the series needs them
+- `narrator-bible.md` — narrator notes
+- `scriptwriting-rules.md` — writing rules for this series
+- `quality-checklist.md` — review checks
+- `production-guidelines.md` — production rules
+- `branding.md` — series branding
+- `references/` — source images and approved sheets in `character-sheets/<character-id>/`
 
 Set `language` in both `project.yaml` and `narrator.yaml`. The engine uses that language. It does not assume Cantonese.
 
+A series may set external authoring in `project.yaml`:
+
+```yaml
+authoring:
+  mode: external
+  writer: claude
+```
+
+Cursor then exports a standalone Claude prompt and imports the JSON response. It does not write the story, invent dialogue, or revise a local draft. Claude invents a new episode unless the current draft began as a Claude `NEW_EPISODE` import. See the external authoring guide in `docs/external-authoring.md`.
+
+A series may set a fixed story POV in `project.yaml`:
+
+```yaml
+story_pov:
+  mode: fixed
+  owner: lead-character-id
+```
+
+`owner` must be a character id from that project's `characters.yaml`. Other projects can leave POV selectable. Narrator voice stays a separate setting.
+
 ### 5. Create an episode
 
-Write a real script and storyboard first. You can start from `script.example.md` and `storyboard.example.json`.
+For internal authoring, write a real script and storyboard first. You can start from `script.example.md` and `storyboard.example.json`. External-authoring projects create placeholders and import Claude's JSON instead.
 
 ```bash
 agentic-video episode create --project my-series --episode ep01 --script path/to/script.md --storyboard path/to/storyboard.json
@@ -86,16 +136,51 @@ agentic-video episode create --project my-series --episode ep01 --script path/to
 
 If you omit `--script` and `--storyboard`, the episode is created with placeholders. Those placeholders cannot be generated.
 
+If you want another model to write or review the script, check Cursor Other Models usage first:
+
+```bash
+agentic-video cursor-usage
+agentic-video episode delegate --project my-series --episode ep01 --task revise --model named-model --estimate-percent 2
+```
+
+If reliable usage is over 50%, or the next call may cross 50%, the command pauses and asks:
+
+- A. Let Cursor run this step using the named model.
+- B. Do it manually in Claude. Give me the complete copy-paste prompt.
+
+If usage is UNKNOWN, it asks once per episode:
+
+- A. Authorize a bounded Cursor batch with one Claude draft, one GPT review, and at most one Claude revision plus one GPT re-review.
+- B. Stop and give me the complete standalone Claude prompt, then resume validation and review when I paste back the result.
+
+UNKNOWN is not below 50%. The batch call limit is not a token or spending cap.
+
+Choice B writes a private prompt and sets the episode to `AWAITING_MANUAL_INPUT`. Paste Claude's complete response back, then resume:
+
+```bash
+agentic-video episode resume --project my-series --episode ep01 --from-file path/to/pasted-draft.txt
+```
+
+A pasted draft still needs independent review and tests. It is not approved.
+
+If the agent is not writing the draft, it must still give that complete Claude prompt. Stopping with only questions is not a handoff.
+
 ### 6. Check customization before any run
 
 ```bash
 agentic-video project check my-series
+agentic-video project sheets my-series check
 agentic-video episode check --project my-series --episode ep01
+agentic-video episode qa --project my-series --episode ep01
 ```
 
 If the check fails, stop. Fill in the missing items, then run the check again. Do not plan or generate until it passes.
 
-The check looks at language, characters, art style, storytelling, narrator, script, storyboard, captions, models, and required reference images.
+`episode qa` reviews story logic, continuity, and comedy. `BLOCK` or `REVISE` stops approval. `PASS` is not human approval.
+
+The check looks at language, characters, art style, storytelling, narrator, script, storyboard, captions, models, and required character sheets.
+
+If a required character sheet is missing, treat it as first-time generation. Discover live image models after Higgsfield is connected, estimate the cost, stop for spending permission, generate with Higgsfield, save the sheet under `references/character-sheets/<character-id>/`, then stop for approval or a regeneration with feedback. Approved sheets stay in place. A regeneration writes a new version.
 
 ### 7. Approve the script
 
@@ -127,6 +212,17 @@ generation:
 ```
 
 Also set `voice_id` in `narrator.yaml`.
+
+If character sheets are still missing, generate them before shot production:
+
+```bash
+agentic-video project sheets my-series plan
+agentic-video project sheets my-series approve-spend
+agentic-video project sheets my-series generate --execute --confirm-spend
+agentic-video project sheets my-series approve --character courier
+```
+
+Without `--execute --confirm-spend`, sheet generation is a dry run.
 
 ### 9. Estimate cost, approve spending, then generate
 
@@ -183,6 +279,7 @@ Captions need start and end times. This project does not auto-align speech yet.
 
 - Private work lives in `workspace/`
 - Do not commit `workspace/`, `.env`, or credentials
+- Clone users can read the public layout in `examples/sample-project/`
 - The engine never publishes videos by itself
 
 ## Contributing
@@ -201,6 +298,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 - [Getting started](docs/getting-started.md)
 - [Customization](docs/customization.md)
 - [Architecture](docs/architecture.md)
+- [Story QA](docs/story-qa.md)
+- [Sample project layout](examples/sample-project/README.md)
 - [Sample script](examples/sample-script.md)
 - [Sample storyboard](examples/sample-storyboard.json)
 - [Higgsfield setup](docs/higgsfield-integration.md)

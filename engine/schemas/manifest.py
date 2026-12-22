@@ -9,6 +9,7 @@ from engine.errors import ValidationError
 
 STATES = (
     "DRAFT",
+    "AWAITING_MANUAL_INPUT",
     "SCRIPT_APPROVED",
     "PREFLIGHT_APPROVED",
     "GENERATING",

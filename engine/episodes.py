@@ -59,6 +59,13 @@ def create_episode(
     path = episode_dir(project_name, episode_id, root)
     if path.exists():
         raise ValidationError(f"Episode already exists: {episode_id}")
+    from engine.pipeline.authoring import is_external_authoring
+
+    if is_external_authoring(project_path) and (script_path or storyboard_path):
+        raise ValidationError(
+            "This project uses external authoring. Create the episode with placeholders, "
+            "then import Claude's JSON response. Do not attach a Cursor-written script or storyboard."
+        )
     path.mkdir(parents=True, exist_ok=False)
     (path / "assets" / "images").mkdir(parents=True)
     (path / "assets" / "videos").mkdir(parents=True)

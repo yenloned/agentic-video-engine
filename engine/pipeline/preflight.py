@@ -8,6 +8,8 @@ from typing import Any
 from engine.credits.budget import record_estimate
 from engine.episodes import load_storyboard
 from engine.errors import BudgetError, ValidationError
+from engine.io_utils import read_yaml
+from engine.pipeline.narration import assert_single_narrator, tts_payload
 from engine.providers.base import GenerationProvider
 from engine.schemas.project import load_project_config
 from engine.state.manifest_store import load_manifest, save_manifest
@@ -20,6 +22,8 @@ def build_preflight(
 ) -> dict[str, Any]:
     config = load_project_config(project_path)
     storyboard = load_storyboard(episode_path)
+    narrator = read_yaml(project_path / "narrator.yaml")
+    assert_single_narrator(config, narrator, storyboard)
     manifest = load_manifest(episode_path)
     generation = config.get("generation") or {}
     image_model = str(generation.get("image_model") or "").strip()
@@ -52,13 +56,14 @@ def build_preflight(
                 },
             }
         )
-        if shot.get("narration"):
+        audio_params = tts_payload(shot, narrator)
+        if audio_params:
             items.append(
                 {
                     "kind": "audio",
                     "shot_id": shot["id"],
                     "model": audio_model,
-                    "params": {"prompt": shot["narration"]},
+                    "params": audio_params,
                 }
             )
 

@@ -9,6 +9,7 @@ This repository is public. User creative projects are private by default.
 - Higgsfield or GitHub tokens
 - Personal character references, narration samples, or generated media
 - Account emails or billing details
+- Private series data copied into `examples/` or other tracked paths
 
 ## Authentication
 

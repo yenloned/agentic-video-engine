@@ -1,0 +1,10 @@
+language: en
+# Change language to match the series, for example en, yue, or zh-HK.
+# Captions still need explicit timestamps.
+style: warm documentary
+pace: moderate
+notes: >
+  Use a calm adult narrator. Write captions explicitly with timestamps.
+  This template does not claim automatic speech alignment.
+voice_id: ""
+voice_type: preset

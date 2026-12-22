@@ -45,21 +45,33 @@ agentic-video project create my-series
 
 Edit files under `workspace/projects/my-series/`. Those files stay local.
 
+`workspace/` is Git-ignored. Clone users should inspect `examples/sample-project/` for the standard private layout, including `character-bible.md`, narrator notes, writing rules, and `references/character-sheets/`.
+
 Then check customization:
 
 ```bash
 agentic-video project check my-series
+agentic-video project sheets my-series check
 ```
 
-If the check fails, stop and complete the missing factors before continuing.
+If the check fails, stop and complete the missing factors before continuing. A missing required character sheet is first-time generation: discover models after Higgsfield is connected, estimate cost, ask for spending permission, generate, then stop for approval or regeneration.
 
 ## 4. Produce an episode
 
 ```bash
 agentic-video episode create --project my-series --episode ep01
 agentic-video episode check --project my-series --episode ep01
+agentic-video episode qa --project my-series --episode ep01
 agentic-video episode approve --project my-series --episode ep01 --gate script
 ```
+
+If the script is still a placeholder, `episode check` prints a complete Claude prompt. Internal-authoring projects use the DRAFT format. External-authoring projects export a standalone JSON-contract prompt. Write the draft only when the project allows internal authoring. Otherwise paste the prompt into Claude and import the JSON response. Do not stop with only questions.
+
+If `authoring.mode` is `external`, Cursor must not write the story or hand Claude a local draft. `episode check` and `episode qa` require a Claude `NEW_EPISODE` import before revision or approval. Save the pasted JSON as `handoff/claude-paste.json`, not as an unimported `*-response.json` file.
+
+After a real draft exists, `episode qa` must return `PASS` before script approval. `PASS` is not human approval. If the private project sets a fixed story POV, the writer and reviewer apply that owner instead of choosing a POV per episode.
+
+To write or review with another model, run `agentic-video cursor-usage` and `agentic-video episode delegate` first. If reliable usage crosses the 50% gate, choose A or B for that named step. If usage is UNKNOWN, authorize one bounded episode batch or take the manual Claude prompt. A pasted Claude draft is not approval.
 
 Discover models, set them in `project.yaml`, then:
 

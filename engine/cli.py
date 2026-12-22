@@ -8,14 +8,42 @@ import sys
 from pathlib import Path
 
 from engine.approvals.gates import approve_gate
+from engine.credits.cursor_usage import read_cursor_usage
 from engine.doctor import run_doctor
 from engine.episodes import create_episode
-from engine.errors import PipelineError
+from engine.errors import ApprovalError, PipelineError, ValidationError
 from engine.init_system import initialize
 from engine.paths import episode_dir, project_dir, repo_root
 from engine.pipeline.assemble import assemble_episode, export_episode
+from engine.pipeline.authoring import external_needs_new_story, is_external_authoring
+from engine.pipeline.character_sheets import (
+    approve_character_sheet,
+    approve_sheet_spend,
+    generate_character_sheets,
+    inspect_character_sheets,
+    plan_character_sheets,
+    request_sheet_regen,
+)
+from engine.pipeline.external_handoff import (
+    export_claude_prompt,
+    export_correction_prompt,
+    import_claude_response,
+    record_unimported_candidate,
+)
 from engine.pipeline.generate import generate_episode, plan_episode
-from engine.pipeline.readiness import check_episode_readiness, check_project_customization
+from engine.pipeline.handoff import (
+    mark_review_and_tests,
+    record_usage_check,
+    resume_pasted_draft,
+    resume_pasted_review,
+    start_manual_handoff,
+)
+from engine.pipeline.model_gate import consume_batch_slot, evaluate_model_gate, matching_batch_slot
+from engine.pipeline.readiness import (
+    check_episode_readiness,
+    check_project_customization,
+    episode_needs_writing,
+)
 from engine.pipeline.regenerate import prepare_regeneration
 from engine.projects import create_project, list_projects
 from engine.providers import get_provider
@@ -48,6 +76,9 @@ def _build_parser() -> argparse.ArgumentParser:
     doctor_p = sub.add_parser("doctor", help="Check Python, FFmpeg, Git ignore rules, and Higgsfield CLI.")
     doctor_p.set_defaults(func=_cmd_doctor)
 
+    usage_p = sub.add_parser("cursor-usage", help="Read the third-party Cursor model usage pool.")
+    usage_p.set_defaults(func=_cmd_cursor_usage)
+
     project = sub.add_parser("project", help="Manage private creative projects.")
     project_sub = project.add_subparsers(dest="project_command", required=True)
     create_p = project_sub.add_parser("create", help="Create a private project from public templates.")
@@ -58,6 +89,20 @@ def _build_parser() -> argparse.ArgumentParser:
     check_p = project_sub.add_parser("check", help="Check whether private project customization is complete.")
     check_p.add_argument("name")
     check_p.set_defaults(func=_cmd_project_check)
+    sheets_p = project_sub.add_parser("sheets", help="Check, plan, generate, or review character sheets.")
+    sheets_p.add_argument("name")
+    sheets_p.add_argument(
+        "action",
+        nargs="?",
+        default="check",
+        choices=["check", "plan", "approve-spend", "generate", "approve", "regen"],
+    )
+    sheets_p.add_argument("--character")
+    sheets_p.add_argument("--note", default="")
+    sheets_p.add_argument("--rewrite-description")
+    sheets_p.add_argument("--execute", action="store_true")
+    sheets_p.add_argument("--confirm-spend", action="store_true")
+    sheets_p.set_defaults(func=_cmd_project_sheets)
 
     episode = sub.add_parser("episode", help="Episode production workflow.")
     episode_sub = episode.add_subparsers(dest="episode_command", required=True)
@@ -71,6 +116,10 @@ def _build_parser() -> argparse.ArgumentParser:
     ep_check = episode_sub.add_parser("check", help="Check whether episode customization is complete.")
     _add_episode_ids(ep_check)
     ep_check.set_defaults(func=_cmd_episode_check)
+
+    ep_qa = episode_sub.add_parser("qa", help="Run story logic, comedy, and continuity quality gates.")
+    _add_episode_ids(ep_qa)
+    ep_qa.set_defaults(func=_cmd_episode_qa)
 
     ep_plan = episode_sub.add_parser("plan", help="Build a generation plan and credit estimate.")
     _add_episode_ids(ep_plan)
@@ -106,6 +155,62 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_episode_ids(ep_export)
     ep_export.add_argument("--output", type=Path)
     ep_export.set_defaults(func=_cmd_episode_export)
+
+    ep_delegate = episode_sub.add_parser("delegate", help="Gate a third-party model write, revise, or review.")
+    _add_episode_ids(ep_delegate)
+    ep_delegate.add_argument("--task", required=True, choices=["write", "revise", "review"])
+    ep_delegate.add_argument("--model", required=True)
+    ep_delegate.add_argument("--estimate-percent", type=float)
+    ep_delegate.add_argument("--decision", choices=["A", "B"])
+    ep_delegate.add_argument("--findings", default="")
+    ep_delegate.set_defaults(func=_cmd_episode_delegate)
+
+    ep_batch = episode_sub.add_parser(
+        "batch-record",
+        help="Record one completed call against an approved UNKNOWN usage batch.",
+    )
+    _add_episode_ids(ep_batch)
+    ep_batch.add_argument("--task", required=True, choices=["write", "revise", "review"])
+    ep_batch.add_argument("--model", required=True)
+    ep_batch.set_defaults(func=_cmd_episode_batch_record)
+
+    ep_resume = episode_sub.add_parser("resume", help="Validate a pasted manual draft or review.")
+    _add_episode_ids(ep_resume)
+    ep_resume.add_argument("--from-file", type=Path, required=True)
+    ep_resume.add_argument("--kind", choices=["draft", "review"], default="draft")
+    ep_resume.set_defaults(func=_cmd_episode_resume)
+
+    ep_export_prompt = episode_sub.add_parser(
+        "export-prompt",
+        help="Export a standalone Claude prompt for an external-author project.",
+    )
+    _add_episode_ids(ep_export_prompt)
+    ep_export_prompt.add_argument("--mode", choices=["NEW_EPISODE", "REVISE_EPISODE"])
+    ep_export_prompt.add_argument("--findings", default="")
+    ep_export_prompt.add_argument("--constraints", default="")
+    ep_export_prompt.add_argument("--correction", action="store_true")
+    ep_export_prompt.set_defaults(func=_cmd_episode_export_prompt)
+
+    ep_import = episode_sub.add_parser(
+        "import-response",
+        help="Validate a Claude JSON response and write an unapproved draft.",
+    )
+    _add_episode_ids(ep_import)
+    ep_import.add_argument("--from-file", type=Path, required=True)
+    ep_import.set_defaults(func=_cmd_episode_import_response)
+
+    ep_ledger = episode_sub.add_parser(
+        "ledger-record",
+        help="Record a Claude candidate in the private ledger without importing it as a draft.",
+    )
+    ep_ledger.add_argument("--project", required=True)
+    ep_ledger.add_argument("--from-file", type=Path, required=True)
+    ep_ledger.set_defaults(func=_cmd_episode_ledger_record)
+
+    ep_ready = episode_sub.add_parser("review-ready", help="Record review and test completion without approving.")
+    _add_episode_ids(ep_ready)
+    ep_ready.add_argument("--tests-passed", action="store_true")
+    ep_ready.set_defaults(func=_cmd_episode_review_ready)
     return parser
 
 
@@ -126,6 +231,12 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
     return 0 if result["offline_ready"] else 1
 
 
+def _cmd_cursor_usage(_args: argparse.Namespace) -> int:
+    result = read_cursor_usage()
+    print(json.dumps(result, indent=2))
+    return 0 if result["status"] == "KNOWN" else 2
+
+
 def _cmd_project_create(args: argparse.Namespace) -> int:
     path = create_project(args.name)
     print(f"Created private project at {path}")
@@ -137,6 +248,45 @@ def _cmd_project_check(args: argparse.Namespace) -> int:
     report = check_project_customization(project_dir(args.name))
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["ready"] else 2
+
+
+def _cmd_project_sheets(args: argparse.Namespace) -> int:
+    project_path = project_dir(args.name)
+    if args.action == "check":
+        report = inspect_character_sheets(project_path)
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report["ready"] else 2
+    if args.action == "plan":
+        report = plan_character_sheets(project_path, _optional_provider())
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report.get("estimate_reliable") else 2
+    if args.action == "approve-spend":
+        print(json.dumps(approve_sheet_spend(project_path), indent=2, ensure_ascii=False))
+        return 0
+    if args.action == "generate":
+        provider = get_provider()
+        report = generate_character_sheets(
+            project_path,
+            provider,
+            execute=args.execute,
+            confirm_spend=args.confirm_spend,
+        )
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+    if not args.character:
+        raise ApprovalError("This sheet action needs --character.")
+    if args.action == "approve":
+        report = approve_character_sheet(project_path, args.character)
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+    report = request_sheet_regen(
+        project_path,
+        args.character,
+        note=args.note,
+        rewrite_description=args.rewrite_description,
+    )
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
 
 
 def _cmd_project_list(_args: argparse.Namespace) -> int:
@@ -164,7 +314,40 @@ def _cmd_episode_check(args: argparse.Namespace) -> int:
     project_path, episode_path = _episode_paths(args)
     report = check_episode_readiness(project_path, episode_path, require_models=True)
     print(json.dumps(report, indent=2, ensure_ascii=False))
+    if episode_needs_writing(episode_path) or external_needs_new_story(project_path, episode_path):
+        if is_external_authoring(project_path):
+            exported = export_claude_prompt(project_path, episode_path, mode="NEW_EPISODE")
+            print("--- CLAUDE HANDOFF PROMPT ---")
+            print(exported["prompt"])
+            print(f"Prompt written to {exported['prompt_path']}")
+        else:
+            handoff = start_manual_handoff(
+                project_path,
+                episode_path,
+                task="write",
+                model="claude",
+                usage=read_cursor_usage(),
+            )
+            print("--- CLAUDE HANDOFF PROMPT ---")
+            print(handoff["prompt"])
+    elif (episode_path / "script.md").is_file():
+        from engine.pipeline.story_qa import run_story_qa
+
+        qa = run_story_qa(project_path, episode_path)
+        print("--- STORY QA ---")
+        print(json.dumps({"verdict": qa.get("verdict"), "stages": qa.get("stages")}, indent=2, ensure_ascii=False))
+        if qa.get("verdict") != "PASS":
+            return 2
     return 0 if report["ready"] else 2
+
+
+def _cmd_episode_qa(args: argparse.Namespace) -> int:
+    from engine.pipeline.story_qa import run_story_qa
+
+    project_path, episode_path = _episode_paths(args)
+    report = run_story_qa(project_path, episode_path)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report.get("verdict") == "PASS" else 2
 
 
 def _cmd_episode_plan(args: argparse.Namespace) -> int:
@@ -190,7 +373,7 @@ def _cmd_episode_status(args: argparse.Namespace) -> int:
 def _cmd_episode_approve(args: argparse.Namespace) -> int:
     _project_path, episode_path = _episode_paths(args)
     manifest = load_manifest(episode_path)
-    approve_gate(manifest, args.gate, note=args.note)
+    approve_gate(manifest, args.gate, note=args.note, episode_path=episode_path)
     if args.gate == "assets":
         from engine.assets.versioning import mark_selected_approved
 
@@ -229,6 +412,160 @@ def _cmd_episode_regenerate(args: argparse.Namespace) -> int:
     )
     print(json.dumps(plan, indent=2))
     return 0 if plan["estimate_reliable"] else 2
+
+
+def _cmd_episode_delegate(args: argparse.Namespace) -> int:
+    project_path, episode_path = _episode_paths(args)
+    if is_external_authoring(project_path) and args.task in {"write", "revise"}:
+        if args.decision == "A":
+            raise ApprovalError(
+                "This project uses external authoring. Cursor cannot write or revise the story. "
+                "Export a standalone Claude prompt instead."
+            )
+        mode = "NEW_EPISODE" if args.task == "write" else "REVISE_EPISODE"
+        exported = export_claude_prompt(
+            project_path,
+            episode_path,
+            mode=mode,
+            findings=args.findings,
+        )
+        print(exported["prompt"])
+        return 0
+    manifest = load_manifest(episode_path)
+    revision = f"v{int(manifest.get('script_version') or 1):03d}"
+    usage = read_cursor_usage()
+    gate = evaluate_model_gate(
+        model=args.model,
+        task=args.task,
+        revision=revision,
+        episode_id=args.episode,
+        usage=usage,
+        estimate_percent=args.estimate_percent,
+        decision=args.decision,
+        approval={
+            "model": args.model,
+            "task": args.task,
+            "revision": revision,
+            "episode_id": args.episode,
+            "limit": 1,
+            "used": 0,
+        }
+        if args.decision == "A"
+        else None,
+        batch=manifest.get("model_batch_approval"),
+    )
+    if gate["route"] == "ask":
+        record_usage_check(manifest, gate)
+        save_manifest(episode_path, manifest)
+        print(json.dumps(gate, indent=2, ensure_ascii=False))
+        print(gate["question"])
+        return 2
+    if gate["route"] == "manual" or args.decision == "B":
+        handoff = start_manual_handoff(
+            project_path,
+            episode_path,
+            task=args.task,
+            model=args.model,
+            usage=usage,
+            estimate_percent=args.estimate_percent,
+            findings=args.findings,
+        )
+        print(handoff["prompt"])
+        return 0
+    record_usage_check(manifest, gate)
+    if gate.get("batch"):
+        manifest["model_batch_approval"] = gate["batch"]
+    save_manifest(episode_path, manifest)
+    print(json.dumps({"route": "cursor", "model_calls": 0, **gate}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_episode_batch_record(args: argparse.Namespace) -> int:
+    _project_path, episode_path = _episode_paths(args)
+    manifest = load_manifest(episode_path)
+    batch = manifest.get("model_batch_approval")
+    slot = matching_batch_slot(batch, model=args.model, task=args.task) if batch else None
+    if not batch or not slot:
+        raise ApprovalError("No approved batch slot remains for this model and task.")
+    manifest["model_batch_approval"] = consume_batch_slot(
+        batch, slot, model=args.model, task=args.task
+    )
+    save_manifest(episode_path, manifest)
+    print(json.dumps(manifest["model_batch_approval"], indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_episode_resume(args: argparse.Namespace) -> int:
+    project_path, episode_path = _episode_paths(args)
+    pasted = args.from_file.read_text(encoding="utf-8")
+    if args.kind == "review":
+        result = resume_pasted_review(episode_path, pasted)
+    elif is_external_authoring(project_path):
+        result = import_claude_response(project_path, episode_path, pasted)
+    else:
+        result = resume_pasted_draft(project_path, episode_path, pasted)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_episode_export_prompt(args: argparse.Namespace) -> int:
+    project_path, episode_path = _episode_paths(args)
+    if args.correction:
+        error_path = episode_path / "handoff" / "last-import-error.json"
+        error = args.findings
+        if error_path.is_file():
+            stored = json.loads(error_path.read_text(encoding="utf-8"))
+            error = str(stored.get("error") or error or "The previous response failed validation.")
+        exported = export_correction_prompt(
+            project_path,
+            episode_path,
+            error=error or "The previous response failed validation.",
+        )
+    else:
+        if not args.mode:
+            raise ValidationError(
+                "export-prompt needs --mode NEW_EPISODE or REVISE_EPISODE unless --correction is set."
+            )
+        exported = export_claude_prompt(
+            project_path,
+            episode_path,
+            mode=args.mode,
+            findings=args.findings,
+            user_constraints=args.constraints,
+        )
+    print(json.dumps({key: exported[key] for key in exported if key != "prompt"}, indent=2, ensure_ascii=False))
+    print(exported["prompt"])
+    return 0
+
+
+def _cmd_episode_import_response(args: argparse.Namespace) -> int:
+    project_path, episode_path = _episode_paths(args)
+    try:
+        result = import_claude_response(project_path, episode_path, args.from_file.read_text(encoding="utf-8"))
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        correction = export_correction_prompt(project_path, episode_path, error=str(exc))
+        print(json.dumps({key: correction[key] for key in correction if key != "prompt"}, indent=2, ensure_ascii=False))
+        print(correction["prompt"])
+        return 1
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_episode_ledger_record(args: argparse.Namespace) -> int:
+    result = record_unimported_candidate(
+        project_dir(args.project),
+        args.from_file.read_text(encoding="utf-8"),
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_episode_review_ready(args: argparse.Namespace) -> int:
+    _project_path, episode_path = _episode_paths(args)
+    result = mark_review_and_tests(episode_path, tests_passed=args.tests_passed)
+    print(json.dumps(result, indent=2))
+    return 0 if result["ready_for_human_review"] else 2
 
 
 def _cmd_episode_export(args: argparse.Namespace) -> int:

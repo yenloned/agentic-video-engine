@@ -9,6 +9,8 @@ from engine.assets.versioning import approved_versions_preserved
 from engine.credits.budget import record_estimate
 from engine.episodes import load_storyboard
 from engine.errors import ValidationError
+from engine.io_utils import read_yaml
+from engine.pipeline.narration import tts_payload
 from engine.pipeline.readiness import assert_episode_ready
 from engine.providers.base import GenerationProvider
 from engine.schemas.project import load_project_config
@@ -28,6 +30,8 @@ def prepare_regeneration(
     shot = next((item for item in storyboard["shots"] if item["id"] == shot_id), None)
     if shot is None:
         raise ValidationError(f"Unknown shot: {shot_id}")
+    narrator = read_yaml(project_path / "narrator.yaml")
+    audio = tts_payload(shot, narrator)
 
     preserved = approved_versions_preserved(manifest, shot_id)
     items = []
@@ -37,12 +41,15 @@ def prepare_regeneration(
     planned = [
         ("image", shot.get("image_prompt"), generation.get("image_model")),
         ("video", shot.get("video_prompt") or shot.get("image_prompt"), generation.get("video_model")),
-        ("audio", shot.get("narration"), generation.get("audio_model")),
+        ("audio", None if audio is None else audio["prompt"], generation.get("audio_model")),
     ]
     for kind, prompt, model in planned:
         if not prompt:
             continue
-        params = {"prompt": prompt, "aspect_ratio": config.get("aspect_ratio", "9:16")}
+        if kind == "audio":
+            params = audio or {"prompt": prompt}
+        else:
+            params = {"prompt": prompt, "aspect_ratio": config.get("aspect_ratio", "9:16")}
         if kind == "video":
             params["duration"] = int(shot["duration_seconds"])
         estimate = None

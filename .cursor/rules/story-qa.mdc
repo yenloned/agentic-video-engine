@@ -1,0 +1,20 @@
+---
+description: Mandatory story logic, comedy review, and approval gates
+alwaysApply: true
+---
+
+# Story QA
+
+- After a script and storyboard exist, run `agentic-video episode qa --project <name> --episode <id>` before human script approval.
+- A story needs `story-logic.json` with object identity, locations, state changes, character knowledge, causal claims, and payoff facts.
+- Technical storyboard validity is not story quality. Do not treat a valid JSON file as a passing review.
+- The independent reviewer reads shots as a first-time viewer. Do not use writer notes to fill missing story information.
+- Load the private project's `story_pov` setting. If mode is fixed, a material POV violation is BLOCK. Do not fall back to choosing a POV per episode.
+- Keep POV, story-logic, and comedy findings distinct. Narrator voice is not story POV.
+- Verdicts are `PASS`, `REVISE`, or `BLOCK`. `BLOCK` is for contradictions or broken causality that undermine comprehension. `REVISE` is for weak comedy, missing information, or unresolved plausibility.
+- `PASS` only allows human review. It is not user approval and does not start paid production.
+- If QA fails, keep the findings, revise only the affected story, and run QA again. Respect `credits.max_retries`. Do not loop without a bound. For `authoring.mode: external`, export a standalone Claude prompt. Use `REVISE_EPISODE` only when the current draft began as a Claude `NEW_EPISODE` import. Otherwise export `NEW_EPISODE`. Findings cite shot evidence only. Do not rewrite dialogue, invent a replacement story, or give Claude Cursor-written script lines.
+- Intentional absurdity is allowed when the shots first establish the comic rule. Do not reject a joke only because it is unrealistic.
+- Keep estimated timing labeled `ESTIMATED` until narration timing is measured.
+- Keep QA generic. Validate the continuity packet and shot coverage. Do not hardcode one episode, character, or prop into public checks.
+- Third-party semantic review still follows the Other Models 50% gate. If usage is UNKNOWN, do not invent a value and do not skip the gate.

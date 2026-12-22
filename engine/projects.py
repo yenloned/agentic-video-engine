@@ -30,10 +30,18 @@ TEMPLATE_MAP = {
 OPTIONAL_TEMPLATE_MAP = {
     "script.example.md": "script.example.md",
     "storyboard.example.json": "storyboard.example.json",
+    "character-bible.example.md": "character-bible.md",
+    "narrator-bible.example.md": "narrator-bible.md",
+    "scriptwriting-rules.example.md": "scriptwriting-rules.md",
+    "quality-checklist.example.md": "quality-checklist.md",
+    "production-guidelines.example.md": "production-guidelines.md",
+    "branding.example.md": "branding.md",
+    "references.example.md": "references/README.md",
 }
 
 ASSET_DIRS = (
     "references",
+    "references/character-sheets",
     "episodes",
     "outputs",
 )
@@ -66,6 +74,9 @@ def create_project(name: str, root: Path | None = None) -> Path:
     destination.mkdir(parents=True, exist_ok=False)
     assert_private_path(destination, repo)
 
+    for folder in ASSET_DIRS:
+        (destination / folder).mkdir(parents=True, exist_ok=True)
+
     for source_name, dest_name in TEMPLATE_MAP.items():
         source = templates / source_name
         if not source.is_file():
@@ -83,9 +94,6 @@ def create_project(name: str, root: Path | None = None) -> Path:
         config_text.replace("PROJECT_NAME_PLACEHOLDER", project_name),
         encoding="utf-8",
     )
-
-    for folder in ASSET_DIRS:
-        (destination / folder).mkdir(parents=True, exist_ok=True)
 
     write_yaml(
         destination / "private-settings.yaml",

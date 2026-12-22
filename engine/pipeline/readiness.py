@@ -9,13 +9,13 @@ from engine.episodes import DEFAULT_SCRIPT, DEFAULT_STORYBOARD, load_storyboard
 from engine.errors import CustomizationError
 from engine.io_utils import read_json, read_text, read_yaml
 from engine.paths import templates_dir
+from engine.pipeline.authoring import external_needs_new_story, is_external_authoring
 from engine.schemas.project import validate_project_files
 
 PLACEHOLDER_SCRIPT_MARKERS = (
     "Replace this placeholder with the approved script.",
     "Replace this file with your own private script",
 )
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def check_project_customization(project_path: Path, root: Path | None = None) -> dict[str, Any]:
@@ -38,6 +38,7 @@ def check_project_customization(project_path: Path, root: Path | None = None) ->
         ask="Customize storytelling.md with this series' story rules.",
     )
     _check_language(missing, loaded["project.yaml"], loaded["narrator.yaml"])
+    _check_story_pov(missing, loaded["project.yaml"], loaded["characters.yaml"])
     _check_characters(missing, project_path, loaded["project.yaml"], loaded["characters.yaml"], templates)
     _check_narrator(missing, loaded["narrator.yaml"], templates / "narrator.example.yaml")
     _check_generation_preferences(missing, loaded["project.yaml"], require_models=False)
@@ -99,7 +100,47 @@ def check_episode_readiness(
         _check_models_for_storyboard(missing, loaded["project.yaml"], episode_path)
         _check_voice_for_narration(missing, loaded["narrator.yaml"], episode_path)
 
-    return _result(project_path.name, episode_path.name, missing)
+    report = _result(project_path.name, episode_path.name, missing)
+    needs_new_story = external_needs_new_story(project_path, episode_path)
+    report["writing_handoff_required"] = episode_needs_writing(episode_path) or needs_new_story
+    if needs_new_story and not episode_needs_writing(episode_path):
+        missing.append(
+            _item(
+                "claude_draft",
+                "Current episode draft is not a Claude NEW_EPISODE import.",
+                "Export a standalone Claude prompt with `--mode NEW_EPISODE`. "
+                "Do not revise a local or Cursor-seeded draft.",
+            )
+        )
+        report = _result(project_path.name, episode_path.name, missing)
+        report["writing_handoff_required"] = True
+    if report["writing_handoff_required"]:
+        if is_external_authoring(project_path):
+            report["next_action"] = (
+                "Export a standalone Claude prompt with "
+                "`agentic-video episode export-prompt --mode NEW_EPISODE`. "
+                "Do not choose a topic, write the story, or hand Claude a Cursor draft."
+            )
+        else:
+            report["next_action"] = (
+                "Write the draft, or give the user one complete standalone Claude prompt "
+                "with the standard DRAFT format. Do not stop with only questions."
+            )
+    return report
+
+
+def episode_needs_writing(episode_path: Path) -> bool:
+    script_path = episode_path / "script.md"
+    storyboard_path = episode_path / "storyboard.json"
+    if not script_path.is_file() or not storyboard_path.is_file():
+        return True
+    if _is_placeholder_script(read_text(script_path)):
+        return True
+    try:
+        storyboard = load_storyboard(episode_path)
+    except Exception:
+        return True
+    return _is_placeholder_storyboard(storyboard)
 
 
 def assert_project_customization(project_path: Path, root: Path | None = None) -> dict[str, Any]:
@@ -183,6 +224,33 @@ def _require_custom_text(
         missing.append(_item(factor, f"{factor} is still the public template.", ask))
 
 
+def _check_story_pov(
+    missing: list[dict[str, str]],
+    project: dict[str, Any],
+    characters_doc: dict[str, Any],
+) -> None:
+    raw = project.get("story_pov")
+    if not isinstance(raw, dict):
+        return
+    mode = str(raw.get("mode") or "").strip()
+    owner = str(raw.get("owner") or "").strip()
+    if mode != "fixed":
+        return
+    character_ids = {
+        str(character.get("id") or "").strip()
+        for character in (characters_doc.get("characters") or [])
+        if isinstance(character, dict)
+    }
+    if not owner or owner not in character_ids:
+        missing.append(
+            _item(
+                "story_pov",
+                "story_pov.mode is fixed but owner is missing or not a character id.",
+                "Set story_pov.owner to an existing character id in characters.yaml.",
+            )
+        )
+
+
 def _check_language(missing: list[dict[str, str]], project: dict[str, Any], narrator: dict[str, Any]) -> None:
     project_language = str(project.get("language") or "").strip()
     narrator_language = str(narrator.get("language") or "").strip()
@@ -220,6 +288,10 @@ def _check_characters(
             )
     characters = characters_doc.get("characters") or []
     require_refs = bool(project.get("character_references_required"))
+    if require_refs:
+        from engine.pipeline.character_sheets import missing_sheet_items
+
+        missing.extend(missing_sheet_items(project_path))
     for character in characters:
         char_id = str(character.get("id") or "")
         description = str(character.get("description") or "").strip()
@@ -232,15 +304,6 @@ def _check_characters(
                 )
             )
         refs = character.get("reference_images") or []
-        existing_refs = _existing_reference_files(project_path, char_id, refs)
-        if require_refs and not existing_refs:
-            missing.append(
-                _item(
-                    "character_references",
-                    f"Character '{char_id}' has no reference image.",
-                    f"Add a reference image for '{char_id}' in references/ or characters.yaml.",
-                )
-            )
         for ref in refs:
             ref_path = Path(str(ref))
             if not ref_path.is_absolute():
@@ -253,22 +316,6 @@ def _check_characters(
                         f"Put the missing reference image in place: {ref}",
                     )
                 )
-
-
-def _existing_reference_files(project_path: Path, char_id: str, refs: list[Any]) -> list[Path]:
-    found: list[Path] = []
-    for ref in refs:
-        ref_path = Path(str(ref))
-        if not ref_path.is_absolute():
-            ref_path = project_path / ref_path
-        if ref_path.is_file():
-            found.append(ref_path)
-    references = project_path / "references"
-    if references.is_dir():
-        for path in references.iterdir():
-            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES and char_id in path.stem:
-                found.append(path)
-    return found
 
 
 def _check_narrator(

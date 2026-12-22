@@ -31,6 +31,12 @@ class BudgetError(PipelineError):
     """Cost estimate is missing, unreliable, or exceeds the episode budget."""
 
 
+class ModelBudgetError(PipelineError):
+    """A third-party Cursor model call is paused by the usage gate."""
+
+    exit_code = 2
+
+
 class StateError(PipelineError):
     """An episode state transition is not allowed."""
 

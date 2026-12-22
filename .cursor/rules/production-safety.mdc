@@ -6,7 +6,10 @@ alwaysApply: true
 # Production safety
 
 - Stop at script, spending, asset, and final approval gates.
-- Before an actual run, check that language, characters, art style, storytelling, narrator, script, storyboard, models, and required references are customized. If not, stop and ask.
+- Run story QA before script approval. BLOCK or REVISE cannot advance. Automated PASS is not human approval.
+- Before an actual run, check that language, characters, art style, storytelling, narrator, script, storyboard, models, and required references are customized. Required sheets live in `references/character-sheets/<character-id>/`. If not, stop and ask.
+- If `authoring.mode` is `external`, Cursor must not write or rewrite the story, even when a Claude response fails. Export a correction prompt, or a `NEW_EPISODE` prompt when the current draft is not a Claude `NEW_EPISODE` import. Do not hand Claude a Cursor plot or script lines.
+- If authoring is internal and the script or storyboard is still a placeholder and the agent is not writing it, give one complete standalone Claude prompt with the standard DRAFT format. Do not stop with only questions.
 - Paid MCP/CLI generation always consumes credits. Unlimited web allowances do not apply.
 - If a reliable credit estimate is missing, do not generate.
 - Do not overwrite approved assets. Regeneration writes a new version.

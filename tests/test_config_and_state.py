@@ -6,12 +6,11 @@ import pytest
 
 from engine.approvals.gates import approve_gate, require_gate
 from engine.credits.budget import assert_budget, record_estimate
-from engine.episodes import create_episode
 from engine.errors import ApprovalError, BudgetError, StateError, ValidationError
-from engine.projects import create_project
 from engine.schemas.storyboard import validate_storyboard
 from engine.state.machine import transition
 from engine.state.manifest_store import load_manifest, save_manifest
+from tests.helpers import make_ready_project
 
 
 def test_storyboard_validation() -> None:
@@ -33,13 +32,12 @@ def test_storyboard_validation() -> None:
 
 
 def test_state_transitions_and_approvals(repo: Path) -> None:
-    create_project("demo", repo)
-    episode = create_episode("demo", "ep01", root=repo)
+    _project, episode = make_ready_project(repo)
     manifest = load_manifest(episode)
     assert manifest["state"] == "DRAFT"
     with pytest.raises(ApprovalError):
         require_gate(manifest, "script")
-    approve_gate(manifest, "script")
+    approve_gate(manifest, "script", episode_path=episode)
     assert manifest["state"] == "SCRIPT_APPROVED"
     with pytest.raises(StateError):
         transition(manifest, "COMPLETED")

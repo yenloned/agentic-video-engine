@@ -9,7 +9,7 @@ You do not need to be a collaborator. Public pull requests against `main` are we
 1. Fork [yenloned/agentic-video-engine](https://github.com/yenloned/agentic-video-engine).
 2. Clone your fork.
 3. Create a branch for the change.
-4. Edit only public engine, docs, templates, examples, or tests.
+4. Edit only public engine, docs, templates, examples, or tests. Keep `examples/sample-project/` generic; it is the public layout for Git-ignored `workspace/` projects.
 5. Run the checks below.
 6. Push the branch to your fork.
 7. Open a pull request against `main`.
@@ -27,7 +27,7 @@ python scripts/check_privacy.py
 ## What belongs in a pull request
 
 - Public production engine code
-- Public templates and generic examples
+- Public templates and generic examples, including `examples/sample-project/`
 - Documentation, tests, and GitHub workflows
 
 ## What must stay private

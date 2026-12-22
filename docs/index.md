@@ -8,7 +8,7 @@ description: Open-source AI video engine for Cursor. Approve the story and spend
 
 Open-source AI video engine for Cursor. You approve the story and the spending. The engine assembles the final MP4 with FFmpeg.
 
-Creative projects stay in a private `workspace/` folder. They are not uploaded to GitHub.
+Creative projects stay in a private `workspace/` folder. They are not uploaded to GitHub. The public layout example is `examples/sample-project/`.
 
 ## What it does
 
@@ -35,6 +35,9 @@ Read the full [how to run guide](https://github.com/yenloned/agentic-video-engin
 - [Getting started](getting-started.html)
 - [Customization](customization.html)
 - [Architecture](architecture.html)
+- [Story QA](story-qa.html)
+- [External authoring](external-authoring.html)
+- [Sample project layout](https://github.com/yenloned/agentic-video-engine/tree/main/examples/sample-project)
 - [Higgsfield setup](higgsfield-integration.html)
 - [Troubleshooting](troubleshooting.html)
 - [GitHub repository](https://github.com/yenloned/agentic-video-engine)

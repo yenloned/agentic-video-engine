@@ -10,6 +10,8 @@ from engine.assets.versioning import register_asset, version_path
 from engine.credits.budget import add_confirmed_spend, assert_budget
 from engine.episodes import load_storyboard
 from engine.errors import ApprovalError, BudgetError, RecoveryError, ValidationError
+from engine.io_utils import read_yaml
+from engine.pipeline.narration import assert_single_narrator, tts_payload
 from engine.pipeline.preflight import build_preflight
 from engine.pipeline.readiness import assert_episode_ready
 from engine.providers.base import GenerationProvider
@@ -30,6 +32,9 @@ def plan_episode(
 ) -> dict[str, Any]:
     manifest = load_manifest(episode_path)
     require_gate(manifest, "script")
+    from engine.pipeline.story_qa import require_story_qa
+
+    require_story_qa(project_path, episode_path)
     assert_episode_ready(project_path, episode_path, require_models=True)
     return build_preflight(project_path, episode_path, provider)
 
@@ -48,6 +53,9 @@ def generate_episode(
     manifest = load_manifest(episode_path)
     require_gate(manifest, "script")
     require_gate(manifest, "preflight")
+    from engine.pipeline.story_qa import require_story_qa
+
+    require_story_qa(project_path, episode_path)
     assert_episode_ready(project_path, episode_path, require_models=True)
     if not execute:
         return {
@@ -77,6 +85,8 @@ def generate_episode(
     save_manifest(episode_path, manifest)
 
     storyboard = load_storyboard(episode_path)
+    narrator = read_yaml(project_path / "narrator.yaml")
+    assert_single_narrator(config, narrator, storyboard)
     pending = manifest.get("pending_regeneration")
     target_shot = only_shot or (pending or {}).get("shot_id")
     max_retries = int(config["credits"]["max_retries"])
@@ -91,6 +101,7 @@ def generate_episode(
                 provider,
                 shot,
                 config,
+                narrator=narrator,
                 max_retries=max_retries,
                 allow_new_version=bool(target_shot),
             )
@@ -118,9 +129,11 @@ def _generate_shot(
     shot: dict[str, Any],
     config: dict[str, Any],
     *,
+    narrator: dict[str, Any],
     max_retries: int,
     allow_new_version: bool = False,
 ) -> None:
+    audio = tts_payload(shot, narrator)
     jobs_for_shot = [
         (
             "image",
@@ -136,7 +149,7 @@ def _generate_shot(
         ),
         (
             "audio",
-            shot.get("narration"),
+            None if audio is None else audio["prompt"],
             config["generation"].get("audio_model"),
             provider.generate_audio,
         ),
@@ -162,7 +175,10 @@ def _generate_shot(
             _resume_existing(episode_path, manifest, provider, shot["id"], kind, version)
             continue
 
-        params = {"prompt": prompt, "aspect_ratio": config.get("aspect_ratio", "9:16")}
+        if kind == "audio":
+            params = tts_payload(shot, narrator) or {"prompt": prompt}
+        else:
+            params = {"prompt": prompt, "aspect_ratio": config.get("aspect_ratio", "9:16")}
         if kind == "video":
             params["duration"] = int(shot["duration_seconds"])
         estimate = provider.estimate_cost(str(model), params)

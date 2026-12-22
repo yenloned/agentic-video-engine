@@ -14,26 +14,33 @@ You are operating an open-source video production framework. Creative work is pr
 
 - Public engine: `engine/`, `templates/`, `examples/`, `docs/`, `tests/`
 - Private user data: `workspace/`, `.env`, credentials, generated media
+- Public layout example: `examples/sample-project/`. `workspace/` is Git-ignored, so clone users inspect that folder for the standard private structure
 - Never put characters, scripts, references, or outputs in tracked directories
 - Never modify public templates when customizing a user's project
+- Never copy a private series into `examples/` or other tracked paths
 
 ## Workflow
 
 1. `agentic-video init` and `agentic-video doctor`
 2. Connect Higgsfield with the official account flow. Never ask for a password.
 3. `agentic-video project create <name>`
-4. Help the user edit files under `workspace/projects/<name>/`
-5. Create an episode, write or import a script and storyboard
-6. Run `agentic-video project check <name>` and `agentic-video episode check --project <name> --episode <id>`
-7. If any customization factor is missing, stop and ask the user. Do not continue until the check passes.
-8. Stop for script approval
-9. Discover models with the live Higgsfield catalog. Do not invent IDs.
-10. Plan costs. If the estimate is unreliable, stop.
-11. Stop for spending approval
-12. Generate only through the CLI after `--execute --confirm-spend`
-13. Assemble with FFmpeg and validate with ffprobe
-14. Stop for asset review and final review
-15. Targeted regeneration creates a new version; approved files stay
+4. Help the user edit files under `workspace/projects/<name>/`. Point clone users to `examples/sample-project/` for the public layout. Required sheets live in `references/character-sheets/<character-id>/`.
+5. Load the private project's `project.yaml` `story_pov`, `storytelling.md`, and `creative-direction.md` when present. If POV is fixed, apply the configured owner. Do not choose a POV per episode.
+6. Load `project.yaml` `authoring`. If mode is `external`, Cursor must not choose a topic, write script lines, or seed a plot. Export a standalone Claude prompt, then import the JSON response. A new or non-Claude draft uses `NEW_EPISODE`.
+7. Create an episode. If authoring is internal, write or import a script and storyboard. If authoring is external, create placeholders only and import Claude's JSON response. Do not attach a Cursor-written script.
+8. Before any third-party Cursor model write, review, retry, or revision, check Other Models usage. Keep the 50% gate when reliable usage is available. If usage is UNKNOWN, ask once per episode for a bounded Cursor batch or a manual Claude handoff. Never treat UNKNOWN as below 50%. The batch call limit is not a token or spending cap. Do not scrape usage pages or ask for credentials. Local prompt export and JSON validation make zero model calls.
+9. If authoring is internal and the agent will not write the draft itself, give one complete standalone Claude prompt with the standard DRAFT output format. Do not hand the task back with only questions.
+10. Run `agentic-video project check <name>` and `agentic-video episode check --project <name> --episode <id>`
+11. If any customization factor is missing, stop and ask the user. Do not continue until the check passes. Check sheets with `agentic-video project sheets <name> check`. A missing required character sheet is first-time generation: estimate, ask permission, generate with `--execute --confirm-spend`, then stop for approval or regeneration. Missing sheets do not replace the writing handoff prompt.
+12. Run `agentic-video episode qa --project <name> --episode <id>`. If the verdict is REVISE or BLOCK, revise and run QA again. PASS is not human approval. Recheck POV after storyboard or narration changes. For external authoring, export `REVISE_EPISODE` only for a Claude `NEW_EPISODE` lineage. Otherwise export `NEW_EPISODE`. Do not rewrite the draft in Cursor or give Claude replacement dialogue.
+13. Stop for script approval
+14. Discover models with the live Higgsfield catalog. Do not invent IDs.
+15. Plan costs. If the estimate is unreliable, stop.
+16. Stop for spending approval
+17. Generate only through the CLI after `--execute --confirm-spend`
+18. Assemble with FFmpeg and validate with ffprobe
+19. Stop for asset review and final review
+20. Targeted regeneration creates a new version; approved files stay
 
 ## Hard rules
 

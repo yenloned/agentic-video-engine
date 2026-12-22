@@ -1,6 +1,13 @@
 name: PROJECT_NAME_PLACEHOLDER
 # Set the generation language for this private project. Do not assume Cantonese.
 language: en
+# Optional. Use authoring.mode: external and authoring.writer: claude
+# when Claude is the sole story writer and Cursor only exports, imports, and validates.
+# External mode must not keep a Cursor-written script. New episodes use NEW_EPISODE.
+# Optional. Omit this block to leave story POV selectable for the series.
+# story_pov:
+#   mode: fixed
+#   owner: lead-character-id
 aspect_ratio: "9:16"
 credits:
   per_episode_budget: 200

@@ -5,14 +5,20 @@ from pathlib import Path
 import pytest
 
 from engine.approvals.gates import approve_gate
+from engine.cli import main
 from engine.episodes import create_episode
-from engine.errors import CustomizationError
+from engine.errors import ApprovalError
+from engine.io_utils import write_json
 from engine.pipeline.generate import plan_episode
-from engine.pipeline.readiness import check_episode_readiness, check_project_customization
+from engine.pipeline.readiness import (
+    check_episode_readiness,
+    check_project_customization,
+    episode_needs_writing,
+)
 from engine.projects import create_project
-from engine.state.manifest_store import load_manifest, save_manifest
+from engine.state.manifest_store import load_manifest
 from tests.fakes import FakeProvider
-from tests.helpers import make_ready_project
+from tests.helpers import PASSING_REVIEW, make_ready_project
 
 
 def test_fresh_project_is_not_ready(repo: Path) -> None:
@@ -26,6 +32,20 @@ def test_fresh_project_is_not_ready(repo: Path) -> None:
     assert "narrator" in factors
 
 
+def test_placeholder_episode_check_prints_claude_prompt(repo: Path, capsys) -> None:
+    create_project("demo", repo)
+    create_episode("demo", "ep01", root=repo)
+    episode = repo / "workspace" / "projects" / "demo" / "episodes" / "ep01"
+    assert episode_needs_writing(episode) is True
+    assert main(["episode", "check", "--project", "demo", "--episode", "ep01"]) == 2
+    output = capsys.readouterr().out
+    assert "CLAUDE HANDOFF PROMPT" in output
+    assert "DRAFT" in output
+    assert "Paste this prompt into Claude" in output
+    assert (episode / "handoff" / "write-v001-prompt.md").is_file()
+    assert load_manifest(episode)["state"] == "AWAITING_MANUAL_INPUT"
+
+
 def test_placeholder_episode_blocks_plan(repo: Path) -> None:
     project, episode = make_ready_project(repo)
     create_episode("demo", "ep02", root=repo)
@@ -35,10 +55,12 @@ def test_placeholder_episode_blocks_plan(repo: Path) -> None:
     assert "script" in factors
     assert "storyboard" in factors
 
-    manifest = load_manifest(project / "episodes" / "ep02")
-    approve_gate(manifest, "script")
-    save_manifest(project / "episodes" / "ep02", manifest)
-    with pytest.raises(CustomizationError):
+    episode_path = project / "episodes" / "ep02"
+    write_json(episode_path / "review.json", PASSING_REVIEW)
+    manifest = load_manifest(episode_path)
+    with pytest.raises(ApprovalError):
+        approve_gate(manifest, "script", episode_path=episode_path)
+    with pytest.raises(ApprovalError):
         plan_episode(project, project / "episodes" / "ep02", FakeProvider())
 
 

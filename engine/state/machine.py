@@ -8,7 +8,8 @@ from engine.errors import StateError
 from engine.schemas.manifest import STATES
 
 ALLOWED_TRANSITIONS: dict[str, set[str]] = {
-    "DRAFT": {"SCRIPT_APPROVED", "FAILED"},
+    "DRAFT": {"SCRIPT_APPROVED", "AWAITING_MANUAL_INPUT", "FAILED"},
+    "AWAITING_MANUAL_INPUT": {"DRAFT", "FAILED"},
     "SCRIPT_APPROVED": {"PREFLIGHT_APPROVED", "DRAFT", "FAILED"},
     "PREFLIGHT_APPROVED": {"GENERATING", "SCRIPT_APPROVED", "FAILED"},
     "GENERATING": {"REVIEW_REQUIRED", "FAILED"},

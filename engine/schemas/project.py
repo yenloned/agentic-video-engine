@@ -62,6 +62,8 @@ def validate_project_files(project_path: Path) -> dict[str, Any]:
     _validate_project_yaml(loaded["project.yaml"])
     _validate_characters(loaded["characters.yaml"])
     _validate_narrator(loaded["narrator.yaml"])
+    _validate_story_pov(loaded["project.yaml"], loaded["characters.yaml"])
+    _validate_authoring(loaded["project.yaml"])
     return loaded
 
 
@@ -89,6 +91,44 @@ def _validate_project_yaml(data: dict[str, Any]) -> None:
     for key in ("width", "height", "fps"):
         if not isinstance(output.get(key), int) or output[key] <= 0:
             raise ValidationError(f"output.{key} must be a positive integer.")
+
+
+def _validate_authoring(project: dict[str, Any]) -> None:
+    raw = project.get("authoring")
+    if raw is None:
+        return
+    if not isinstance(raw, dict):
+        raise ValidationError("authoring must be a mapping.")
+    mode = str(raw.get("mode") or "").strip()
+    if mode not in {"internal", "external"}:
+        raise ValidationError("authoring.mode must be internal or external.")
+    writer = str(raw.get("writer") or "").strip()
+    if mode == "external" and writer != "claude":
+        raise ValidationError("authoring.writer must be claude when authoring.mode is external.")
+
+
+def _validate_story_pov(project: dict[str, Any], characters_doc: dict[str, Any]) -> None:
+    raw = project.get("story_pov")
+    if raw is None:
+        return
+    if not isinstance(raw, dict):
+        raise ValidationError("story_pov must be a mapping.")
+    mode = str(raw.get("mode") or "").strip()
+    if mode not in {"fixed", "selectable"}:
+        raise ValidationError("story_pov.mode must be fixed or selectable.")
+    owner = str(raw.get("owner") or "").strip()
+    character_ids = {
+        str(character.get("id") or "").strip()
+        for character in (characters_doc.get("characters") or [])
+        if isinstance(character, dict)
+    }
+    if mode == "fixed":
+        if not owner:
+            raise ValidationError("story_pov.owner is required when story_pov.mode is fixed.")
+        if owner not in character_ids:
+            raise ValidationError(f"story_pov.owner '{owner}' is not a character id in characters.yaml.")
+    elif owner and owner not in character_ids:
+        raise ValidationError(f"story_pov.owner '{owner}' is not a character id in characters.yaml.")
 
 
 def _validate_characters(data: dict[str, Any]) -> None:

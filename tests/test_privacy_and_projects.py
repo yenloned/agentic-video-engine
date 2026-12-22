@@ -20,6 +20,10 @@ def test_project_create_is_private(repo: Path) -> None:
     assert (path / "characters.yaml").is_file()
     assert (path / "script.example.md").is_file()
     assert (path / "storyboard.example.json").is_file()
+    assert (path / "character-bible.md").is_file()
+    assert (path / "scriptwriting-rules.md").is_file()
+    assert (path / "references" / "README.md").is_file()
+    assert (path / "references" / "character-sheets").is_dir()
     assert not (path / "project.example.yaml").exists()
     validate_project_files(path)
     assert git_check_ignore(path, repo)
@@ -28,6 +32,46 @@ def test_project_create_is_private(repo: Path) -> None:
         encoding="utf-8"
     )
     assert "PROJECT_NAME_PLACEHOLDER" in original
+
+
+def test_public_sample_project_shows_standard_layout() -> None:
+    root = Path(__file__).resolve().parents[1] / "examples" / "sample-project"
+    required = (
+        "README.md",
+        "project.yaml",
+        "characters.yaml",
+        "character-bible.md",
+        "art-style.md",
+        "storytelling.md",
+        "narrator.yaml",
+        "narrator-bible.md",
+        "scriptwriting-rules.md",
+        "quality-checklist.md",
+        "production-guidelines.md",
+        "branding.md",
+        "references/README.md",
+        "references/character-sheets/.gitkeep",
+        "episodes/ep01/script.md",
+        "episodes/ep01/storyboard.json",
+    )
+    for relative in required:
+        assert (root / relative).is_file(), relative
+    text = (root / "characters.yaml").read_text(encoding="utf-8")
+    assert "FaTone" not in text
+    assert "Bob" not in text
+    public_docs = (
+        Path(__file__).resolve().parents[1] / "README.md",
+        Path(__file__).resolve().parents[1] / "AGENTS.md",
+        Path(__file__).resolve().parents[1] / "docs" / "getting-started.md",
+        Path(__file__).resolve().parents[1] / "docs" / "customization.md",
+        Path(__file__).resolve().parents[1] / "docs" / "architecture.md",
+        Path(__file__).resolve().parents[1] / "docs" / "troubleshooting.md",
+        Path(__file__).resolve().parents[1] / "docs" / "index.md",
+        Path(__file__).resolve().parents[1] / ".cursor" / "rules" / "agent-behavior.mdc",
+        Path(__file__).resolve().parents[1] / ".cursor" / "rules" / "workflow.mdc",
+    )
+    for path in public_docs:
+        assert "examples/sample-project" in path.read_text(encoding="utf-8"), path.name
 
 
 def test_cli_project_commands(repo: Path) -> None:

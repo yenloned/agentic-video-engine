@@ -188,6 +188,11 @@ def _build_parser() -> argparse.ArgumentParser:
     ep_export_prompt.add_argument("--mode", choices=["NEW_EPISODE", "REVISE_EPISODE"])
     ep_export_prompt.add_argument("--findings", default="")
     ep_export_prompt.add_argument("--constraints", default="")
+    ep_export_prompt.add_argument(
+        "--blank",
+        default="",
+        help="Optional user-supplied story or topic. Leave empty to keep [BLANK] in the prompt.",
+    )
     ep_export_prompt.add_argument("--correction", action="store_true")
     ep_export_prompt.set_defaults(func=_cmd_episode_export_prompt)
 
@@ -532,6 +537,7 @@ def _cmd_episode_export_prompt(args: argparse.Namespace) -> int:
             mode=args.mode,
             findings=args.findings,
             user_constraints=args.constraints,
+            blank=args.blank,
         )
     print(json.dumps({key: exported[key] for key in exported if key != "prompt"}, indent=2, ensure_ascii=False))
     print(exported["prompt"])

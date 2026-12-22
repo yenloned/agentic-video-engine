@@ -137,6 +137,9 @@ def test_export_contains_inline_context_without_placeholders(repo: Path) -> None
     assert "mira" in prompt
     assert "Mira is the fixed story POV" in prompt
     assert "Borrow everyday-comedy techniques" in prompt
+    assert prompt.startswith("BLANK: [BLANK]")
+    assert "If BLANK is filled, use, refer to, or follow up the story or topic in BLANK." in prompt
+    assert "If BLANK is empty or still [BLANK], ignore BLANK." in prompt
     assert "Independently invent one original episode" in prompt
     assert "PROJECT_NAME_PLACEHOLDER" not in prompt
     assert "read the character bible" not in prompt.lower()
@@ -147,6 +150,15 @@ def test_export_contains_inline_context_without_placeholders(repo: Path) -> None
     reused = export_claude_prompt(project, episode, mode="NEW_EPISODE")
     assert reused["reused"] is True
     assert reused["request_id"] == exported["request_id"]
+    filled = export_claude_prompt(
+        project,
+        episode,
+        mode="NEW_EPISODE",
+        blank="follow up the missed last train",
+    )
+    assert filled["reused"] is False
+    assert filled["prompt"].startswith("BLANK: follow up the missed last train")
+    assert "If BLANK is filled, use, refer to, or follow up the story or topic in BLANK." in filled["prompt"]
 
 
 def test_missing_required_source_stops_export(repo: Path) -> None:

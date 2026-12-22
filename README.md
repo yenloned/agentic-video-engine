@@ -114,7 +114,7 @@ authoring:
   writer: claude
 ```
 
-Cursor then exports a standalone Claude prompt and imports the JSON response. It does not write the story, invent dialogue, or revise a local draft. Claude invents a new episode unless the current draft began as a Claude `NEW_EPISODE` import. See the external authoring guide in `docs/external-authoring.md`.
+Cursor then exports a standalone Claude prompt and imports the JSON response. It does not write the story, invent dialogue, or revise a local draft. The prompt starts with an optional `BLANK` field. If the user fills it, Claude uses that story or topic. If it stays `[BLANK]`, Claude invents a new episode unless the current draft began as a Claude `NEW_EPISODE` import. See the external authoring guide in `docs/external-authoring.md`.
 
 A series may set a fixed story POV in `project.yaml`:
 

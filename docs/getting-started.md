@@ -67,7 +67,7 @@ agentic-video episode approve --project my-series --episode ep01 --gate script
 
 If the script is still a placeholder, `episode check` prints a complete Claude prompt. Internal-authoring projects use the DRAFT format. External-authoring projects export a standalone JSON-contract prompt. Write the draft only when the project allows internal authoring. Otherwise paste the prompt into Claude and import the JSON response. Do not stop with only questions.
 
-If `authoring.mode` is `external`, Cursor must not write the story or hand Claude a local draft. `episode check` and `episode qa` require a Claude `NEW_EPISODE` import before revision or approval. Save the pasted JSON as `handoff/claude-paste.json`, not as an unimported `*-response.json` file.
+If `authoring.mode` is `external`, Cursor must not write the story or hand Claude a local draft. `episode check` and `episode qa` require a Claude `NEW_EPISODE` import before revision or approval. Save the pasted JSON as `handoff/claude-paste.json`, not as an unimported `*-response.json` file. The exported prompt starts with `BLANK: [BLANK]`. Fill it only when you want Claude to use that story or topic.
 
 After a real draft exists, `episode qa` must return `PASS` before script approval. `PASS` is not human approval. If the private project sets a fixed story POV, the writer and reviewer apply that owner instead of choosing a POV per episode.
 

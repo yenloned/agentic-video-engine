@@ -63,6 +63,8 @@ PLACEHOLDER_MARKERS = (
     "see previous chat",
 )
 MODES = {"NEW_EPISODE", "REVISE_EPISODE"}
+PROMPT_FORMAT_VERSION = "2"
+BLANK_TOKEN = "[BLANK]"
 
 
 def export_claude_prompt(
@@ -72,6 +74,7 @@ def export_claude_prompt(
     mode: str,
     findings: str = "",
     user_constraints: str = "",
+    blank: str = "",
     reuse_cache: bool = True,
 ) -> dict[str, Any]:
     assert_external_authoring(project_path)
@@ -92,6 +95,7 @@ def export_claude_prompt(
         revision=revision,
         findings=findings,
         user_constraints=user_constraints,
+        blank=blank,
     )
     cache_meta = episode_path / "handoff" / "export-meta.json"
     cache_prompt = episode_path / "handoff" / f"{mode.lower()}-prompt.md"
@@ -122,6 +126,7 @@ def export_claude_prompt(
         revision=revision,
         findings=findings,
         user_constraints=user_constraints,
+        blank=blank,
     )
     if len(prompt) > PROMPT_BUDGET_CHARS:
         prompt = _build_prompt(
@@ -135,6 +140,7 @@ def export_claude_prompt(
             revision=revision,
             findings=findings,
             user_constraints=user_constraints,
+            blank=blank,
             compact=True,
         )
     if len(prompt) > PROMPT_BUDGET_CHARS:
@@ -446,6 +452,7 @@ def _build_prompt(
     revision: str,
     findings: str,
     user_constraints: str,
+    blank: str = "",
     compact: bool = False,
 ) -> str:
     project = read_yaml(project_path / "project.yaml")
@@ -461,15 +468,18 @@ def _build_prompt(
     task = (
         "Independently invent one original episode. Choose the topic, premise, conflict, "
         "escalation, payoff, shot beats, and spoken script yourself. Do not ask the user for a topic. "
-        "Do not continue, repair, or rewrite a previous local draft, Cursor summary, or quoted script lines."
+        "Do not continue, repair, or rewrite a previous local draft, Cursor summary, or quoted script lines. "
+        "If BLANK at the top of this prompt is filled, use, refer to, or follow up that story or topic instead."
         if mode == "NEW_EPISODE"
         else (
             "Revise the supplied target draft. Address the findings as problems with evidence. "
             "Do not treat the findings as proposed fixes, replacement dialogue, or a new plot. "
-            "The target draft is the revision subject, not a duplicate to avoid."
+            "The target draft is the revision subject, not a duplicate to avoid. "
+            "If BLANK at the top of this prompt is filled, also use, refer to, or follow up that story or topic."
         )
     )
     sections = [
+        *_blank_header(blank),
         "# Standalone Claude story request",
         "",
         "You cannot read local files, attachments, prior chats, or project memory.",
@@ -680,6 +690,7 @@ def _context_fingerprint(
     revision: str,
     findings: str,
     user_constraints: str,
+    blank: str = "",
     ignore_findings: bool = False,
 ) -> str:
     payload = {
@@ -689,6 +700,8 @@ def _context_fingerprint(
         "revision": revision,
         "findings": "" if ignore_findings else findings,
         "user_constraints": user_constraints,
+        "blank": _normalized_blank(blank),
+        "prompt_format_version": PROMPT_FORMAT_VERSION,
         "script": _file_digest(episode_path / "script.md"),
         "storyboard": _file_digest(episode_path / "storyboard.json"),
     }
@@ -712,6 +725,23 @@ def _without_script_excerpt(item: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+def _normalized_blank(blank: str) -> str:
+    text = str(blank or "").strip()
+    if not text or text == BLANK_TOKEN:
+        return BLANK_TOKEN
+    return text
+
+
+def _blank_header(blank: str) -> list[str]:
+    value = _normalized_blank(blank)
+    return [
+        f"BLANK: {value}",
+        "If BLANK is filled, use, refer to, or follow up the story or topic in BLANK.",
+        "If BLANK is empty or still [BLANK], ignore BLANK.",
+        "",
+    ]
+
+
 def _assert_prompt_complete(prompt: str) -> None:
     lowered = prompt.lower()
     for marker in PLACEHOLDER_MARKERS:
@@ -720,6 +750,8 @@ def _assert_prompt_complete(prompt: str) -> None:
                 "Exported prompt still contains unresolved placeholder or forbidden instruction: "
                 + marker
             )
+    if not prompt.startswith("BLANK:"):
+        raise ValidationError("Exported prompt must start with the optional BLANK field.")
     required_sections = (
         "## 1. Request metadata",
         "## 2. Role and task",

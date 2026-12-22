@@ -28,9 +28,9 @@ Projects without this setting keep the internal authoring path.
 agentic-video episode export-prompt --project my-series --episode ep01 --mode NEW_EPISODE
 ```
 
-The prompt is written under the private episode `handoff/` folder.
+The prompt is written under the private episode `handoff/` folder. The first line is `BLANK: [BLANK]`. Only the user fills that field. Cursor must not invent a value for it. You can also pass the user text with `--blank`.
 
-2. Paste that Markdown file into a fresh Claude chat.
+2. Optionally fill the first `BLANK` field if you want Claude to use, refer to, or follow up a story or topic. Leave `[BLANK]` unchanged when Claude should invent the episode. Then paste that Markdown file into a fresh Claude chat.
 
 3. Save Claude's JSON response to a private file, for example the episode `handoff/claude-paste.json`. Do not save an unimported paste as `handoff/claude-response.json`.
 

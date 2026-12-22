@@ -7,7 +7,7 @@ description: Draft character-driven everyday comedy from the private project's P
 
 Use this for the writing pass. Do not hardcode one series, character, or reference creator into public engine logic.
 
-If `project.yaml` sets `authoring.mode: external`, stop. Do not draft the episode, invent a situation, write dialogue, or revise a local script. Export `agentic-video episode export-prompt --mode NEW_EPISODE` unless the current draft began as a Claude `NEW_EPISODE` import and QA asked for a bounded revision. The writing checks below belong in the exported prompt as constraints, not as a Cursor-written story.
+If `project.yaml` sets `authoring.mode: external`, stop. Do not draft the episode, invent a situation, write dialogue, or revise a local script. Export `agentic-video episode export-prompt --mode NEW_EPISODE` unless the current draft began as a Claude `NEW_EPISODE` import and QA asked for a bounded revision. Leave `BLANK` for the user. Do not fill it yourself. The writing checks below belong in the exported prompt as constraints, not as a Cursor-written story.
 
 ## Load the project rules
 

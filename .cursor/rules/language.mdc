@@ -1,0 +1,12 @@
+---
+description: Speak Cantonese with the user; keep project documents in English
+alwaysApply: true
+---
+
+# Language
+
+- Talk to the user in Cantonese (廣東話). Use clear spoken Cantonese, not Mandarin.
+- Keep public documents in English: README, docs, CONTRIBUTING, SECURITY, code comments, commit messages, and GitHub text.
+- Private creative files may be Cantonese: scripts, storyboards, captions, narrator notes, and character notes under `workspace/`.
+- CLI commands, file paths, model IDs, and code stay in English.
+- Captions and narration for Cantonese episodes must be written explicitly. Do not claim automatic Cantonese speech alignment.

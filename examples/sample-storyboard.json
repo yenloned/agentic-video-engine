@@ -1,0 +1,38 @@
+{
+  "episode_id": "ep01",
+  "aspect_ratio": "9:16",
+  "shots": [
+    {
+      "id": "shot-001",
+      "order": 1,
+      "duration_seconds": 4,
+      "image_prompt": "The Courier under a streetlamp in the rain, watercolor documentary style.",
+      "video_prompt": "Slow push-in as rain streaks across the frame.",
+      "narration": "The city held its breath before the last delivery.",
+      "trim_start": 0,
+      "trim_end": null
+    },
+    {
+      "id": "shot-002",
+      "order": 2,
+      "duration_seconds": 4,
+      "image_prompt": "The Archivist opens a sealed letter in a small library.",
+      "video_prompt": "The Archivist looks up as the door opens.",
+      "narration": "Some letters arrive later than the people who sent them.",
+      "trim_start": 0,
+      "trim_end": null
+    }
+  ],
+  "captions": [
+    {
+      "start": 0.0,
+      "end": 3.8,
+      "text": "The city held its breath before the last delivery."
+    },
+    {
+      "start": 4.0,
+      "end": 7.8,
+      "text": "Some letters arrive later than the people who sent them."
+    }
+  ]
+}

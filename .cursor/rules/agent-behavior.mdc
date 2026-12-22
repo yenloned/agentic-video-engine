@@ -1,0 +1,13 @@
+---
+description: Agent behavior for the public video pipeline
+alwaysApply: true
+---
+
+# Agent behavior
+
+- Keep creative projects inside `workspace/`. Never commit that directory.
+- Never ask for passwords or paste tokens into chat or source files.
+- Never claim a video, generation, or connection succeeded without checking files or command output.
+- Do not publish or upload finished videos unless the user explicitly asks in a later, separate step.
+- Prefer `agentic-video` commands for state, approvals, budgets, and assembly.
+- Speak to the user in Cantonese. Keep README and other public documents in English.

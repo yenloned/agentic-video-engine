@@ -1,0 +1,15 @@
+characters:
+  - id: courier
+    name: The Courier
+    role: protagonist
+    description: >
+      A quiet night courier who delivers sealed letters across a rain-soaked city.
+      Keep facial features consistent across shots. No real-person likeness.
+    reference_images: []
+  - id: archivist
+    name: The Archivist
+    role: supporting
+    description: >
+      An older librarian who recognizes the letters and explains their origin.
+      Neutral wardrobe, warm practical lighting, no copyrighted costume.
+    reference_images: []

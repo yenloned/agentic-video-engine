@@ -1,0 +1,45 @@
+{
+  "episode_id": "ep01",
+  "project_id": "example-series",
+  "state": "DRAFT",
+  "script_version": 1,
+  "storyboard_version": 1,
+  "generation": {
+    "image_model": "",
+    "video_model": "",
+    "audio_model": "",
+    "parameters": {}
+  },
+  "jobs": [],
+  "assets": {
+    "shots": {},
+    "narration": {
+      "versions": {},
+      "selected_version": null
+    }
+  },
+  "approvals": {
+    "script": {"approved": false, "approved_at": null, "approved_by": null, "note": null},
+    "preflight": {"approved": false, "approved_at": null, "approved_by": null, "note": null},
+    "assets": {"approved": false, "approved_at": null, "approved_by": null, "note": null},
+    "final": {"approved": false, "approved_at": null, "approved_by": null, "note": null}
+  },
+  "retry_counts": {},
+  "credits": {
+    "estimated": null,
+    "estimate_source": null,
+    "estimate_reliable": false,
+    "confirmed_spent": 0,
+    "budget": 200
+  },
+  "pending_regeneration": null,
+  "errors": [],
+  "assembly": {
+    "output_path": null,
+    "validated": false
+  },
+  "timestamps": {
+    "created_at": "2026-01-01T00:00:00+00:00",
+    "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+}

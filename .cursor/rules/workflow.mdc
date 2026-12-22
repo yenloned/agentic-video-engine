@@ -1,0 +1,14 @@
+---
+description: Episode production workflow
+alwaysApply: true
+---
+
+# Workflow
+
+1. Initialize with `agentic-video init` and `agentic-video doctor`.
+2. Create a private project from public templates.
+3. Customize copied files only under `workspace/projects/<name>/`.
+4. Persist episode state in the manifest. Do not rely on chat memory.
+5. Discover Higgsfield models live. Do not invent model IDs or prices.
+6. Assemble with FFmpeg. Captions must already have timestamps.
+7. Export only after final approval and output validation.

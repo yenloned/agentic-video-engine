@@ -1,0 +1,18 @@
+name: PROJECT_NAME_PLACEHOLDER
+language: en
+aspect_ratio: "9:16"
+credits:
+  per_episode_budget: 200
+  max_retries: 2
+generation:
+  # Leave blank until live model discovery. Do not invent model IDs.
+  # After Higgsfield login: higgsfield model list --json
+  image_model: ""
+  video_model: ""
+  audio_model: ""
+output:
+  width: 1080
+  height: 1920
+  fps: 30
+  video_codec: libx264
+  audio_codec: aac

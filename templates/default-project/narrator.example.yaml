@@ -1,0 +1,9 @@
+language: en
+# Use yue or zh-HK for Cantonese narration. Captions still need explicit timestamps.
+style: warm documentary
+pace: moderate
+notes: >
+  Use a calm adult narrator. Write captions explicitly with timestamps.
+  This template does not claim automatic speech alignment.
+voice_id: ""
+voice_type: preset

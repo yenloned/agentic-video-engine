@@ -1,0 +1,58 @@
+# Private user workspace — entire tree stays local
+workspace/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+credentials/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+auth.json
+
+# Generated and personal media (also covered by workspace/)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.aac
+*.flac
+*.m4a
+*.srt
+!examples/**
+!tests/fixtures/**
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local scratch
+tmp/
+temp/
+*.tmp
+*.log

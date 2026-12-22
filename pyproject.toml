@@ -5,12 +5,21 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agentic-video-pipeline"
 version = "0.1.0"
-description = "Agentic Video Engine: agent-driven video production with private creative projects, approval gates, and FFmpeg assembly."
+description = "Open-source AI video engine for Cursor with private creative projects, approval gates, Higgsfield generation, and FFmpeg assembly."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
-authors = [{ name = "Agentic Video Pipeline Contributors" }]
-keywords = ["video", "ffmpeg", "higgsfield", "cursor", "pipeline"]
+authors = [{ name = "Agentic Video Engine Contributors" }]
+keywords = [
+  "ai-video",
+  "video-generation",
+  "ffmpeg",
+  "higgsfield",
+  "cursor",
+  "ai-agents",
+  "open-source",
+  "pipeline",
+]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "License :: OSI Approved :: MIT License",
@@ -19,6 +28,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Topic :: Multimedia :: Video",
+  "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
   "PyYAML>=6.0",
@@ -34,7 +44,11 @@ dev = [
 agentic-video = "engine.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/yenloned/agentic-video-engine"
+Homepage = "https://yenloned.github.io/agentic-video-engine/"
+Documentation = "https://yenloned.github.io/agentic-video-engine/"
+Repository = "https://github.com/yenloned/agentic-video-engine"
+Issues = "https://github.com/yenloned/agentic-video-engine/issues"
+Source = "https://github.com/yenloned/agentic-video-engine"
 
 [tool.setuptools.packages.find]
 include = ["engine*"]

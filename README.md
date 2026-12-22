@@ -1,8 +1,15 @@
 # Agentic Video Engine
 
-Make AI videos with Cursor. You approve the story and the spending. The engine assembles the final MP4.
+Open-source AI video engine for Cursor. You approve the story and the spending. Higgsfield generates the shots. FFmpeg assembles the final MP4.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![GitHub](https://img.shields.io/badge/GitHub-yenloned%2Fagentic--video--engine-181717?logo=github)](https://github.com/yenloned/agentic-video-engine)
 
 Your characters, scripts, and generated files stay in a private `workspace/` folder. They are not uploaded to GitHub.
+
+This project is for people who want an agent-driven video pipeline: Cursor or another coding agent runs the CLI, private series files stay local, and paid generation waits for approval.
 
 ## What you need
 
@@ -190,8 +197,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 
 ## More detail
 
+- [Project site](https://yenloned.github.io/agentic-video-engine/)
 - [Getting started](docs/getting-started.md)
 - [Customization](docs/customization.md)
+- [Architecture](docs/architecture.md)
 - [Sample script](examples/sample-script.md)
 - [Sample storyboard](examples/sample-storyboard.json)
 - [Higgsfield setup](docs/higgsfield-integration.md)

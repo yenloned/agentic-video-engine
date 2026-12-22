@@ -1,3 +1,9 @@
+---
+layout: default
+title: Getting started
+description: Install Agentic Video Engine, initialize the private workspace, and create a local project.
+---
+
 # Getting started
 
 ## 1. Install local tools
@@ -7,6 +13,8 @@
 - This repository
 
 ```bash
+git clone https://github.com/yenloned/agentic-video-engine.git
+cd agentic-video-engine
 python -m pip install -e ".[dev]"
 agentic-video doctor
 agentic-video init

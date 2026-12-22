@@ -1,3 +1,9 @@
+---
+layout: default
+title: Troubleshooting
+description: Fix install, FFmpeg, Higgsfield CLI, cost estimation, subtitle, and privacy issues.
+---
+
 # Troubleshooting
 
 ## `agentic-video` is not found

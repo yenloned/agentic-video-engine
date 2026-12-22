@@ -1,3 +1,9 @@
+---
+layout: default
+title: Architecture
+description: Public production engine and private creative workspace for the Agentic Video Engine.
+---
+
 # Architecture
 
 The repository has two layers.

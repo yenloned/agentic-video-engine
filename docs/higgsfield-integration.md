@@ -1,3 +1,9 @@
+---
+layout: default
+title: Higgsfield integration
+description: Connect Higgsfield through Cursor Marketplace or the official CLI without pasting tokens into chat.
+---
+
 # Higgsfield integration
 
 Sources checked on 2026-12-22:

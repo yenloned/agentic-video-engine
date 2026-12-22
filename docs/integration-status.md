@@ -1,3 +1,9 @@
+---
+layout: default
+title: Integration status
+description: Verified and untested Higgsfield and local assembly capabilities for Agentic Video Engine.
+---
+
 # Integration status
 
 Checked 2026-12-22 on the implementation machine. No Higgsfield credits were spent.

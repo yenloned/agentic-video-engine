@@ -1,0 +1,10 @@
+title: Agentic Video Engine
+description: Open-source AI video engine for Cursor. Private creative projects, approval gates, Higgsfield generation, and FFmpeg assembly.
+url: https://yenloned.github.io
+baseurl: /agentic-video-engine
+repository: yenloned/agentic-video-engine
+show_downloads: false
+theme: jekyll-theme-minimal
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap

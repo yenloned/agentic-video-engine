@@ -1,3 +1,9 @@
+---
+layout: default
+title: Customization
+description: Copy public templates into a private series and set language, characters, narrator, and references.
+---
+
 # Customization
 
 1. `agentic-video project create <name>`

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: Agentic Video Engine
+message: If you use this software, please cite it using these metadata.
+type: software
+authors:
+  - name: Agentic Video Engine Contributors
+repository-code: https://github.com/yenloned/agentic-video-engine
+url: https://yenloned.github.io/agentic-video-engine/
+license: MIT
+abstract: Open-source AI video engine for Cursor. Creative projects stay private, paid generation requires approval, and FFmpeg assembles the final MP4.
+keywords:
+  - AI video
+  - video generation
+  - Cursor
+  - FFmpeg
+  - Higgsfield
+  - AI agents
+  - open source

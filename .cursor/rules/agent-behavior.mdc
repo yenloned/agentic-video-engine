@@ -11,3 +11,4 @@ alwaysApply: true
 - Do not publish or upload finished videos unless the user explicitly asks in a later, separate step.
 - Prefer `agentic-video` commands for state, approvals, budgets, and assembly.
 - Speak to the user in Cantonese. Keep README and other public documents in English.
+- Generation language comes from the user's private project settings, not from the chat language.

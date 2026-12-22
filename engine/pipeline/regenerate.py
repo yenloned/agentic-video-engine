@@ -9,6 +9,7 @@ from engine.assets.versioning import approved_versions_preserved
 from engine.credits.budget import record_estimate
 from engine.episodes import load_storyboard
 from engine.errors import ValidationError
+from engine.pipeline.readiness import assert_episode_ready
 from engine.providers.base import GenerationProvider
 from engine.schemas.project import load_project_config
 from engine.state.manifest_store import load_manifest, save_manifest
@@ -20,6 +21,7 @@ def prepare_regeneration(
     shot_id: str,
     provider: GenerationProvider | None = None,
 ) -> dict[str, Any]:
+    assert_episode_ready(project_path, episode_path, require_models=True)
     config = load_project_config(project_path)
     storyboard = load_storyboard(episode_path)
     manifest = load_manifest(episode_path)

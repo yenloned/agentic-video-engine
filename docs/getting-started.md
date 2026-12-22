@@ -37,10 +37,19 @@ agentic-video project create my-series
 
 Edit files under `workspace/projects/my-series/`. Those files stay local.
 
+Then check customization:
+
+```bash
+agentic-video project check my-series
+```
+
+If the check fails, stop and complete the missing factors before continuing.
+
 ## 4. Produce an episode
 
 ```bash
 agentic-video episode create --project my-series --episode ep01
+agentic-video episode check --project my-series --episode ep01
 agentic-video episode approve --project my-series --episode ep01 --gate script
 ```
 

@@ -1,5 +1,5 @@
 ---
-description: Speak Cantonese with the user; keep project documents in English
+description: Speak Cantonese with the user; generation language comes from project settings
 alwaysApply: true
 ---
 
@@ -7,6 +7,7 @@ alwaysApply: true
 
 - Talk to the user in Cantonese (廣東話). Use clear spoken Cantonese, not Mandarin.
 - Keep public documents in English: README, docs, CONTRIBUTING, SECURITY, code comments, commit messages, and GitHub text.
-- Private creative files may be Cantonese: scripts, storyboards, captions, narrator notes, and character notes under `workspace/`.
+- Do not fix generation language to Cantonese. Read `project.yaml` and `narrator.yaml` in the private project and use the language the user customized.
+- Scripts, narration, captions, and narrator notes follow that project language. They may be Cantonese, English, or another language.
 - CLI commands, file paths, model IDs, and code stay in English.
-- Captions and narration for Cantonese episodes must be written explicitly. Do not claim automatic Cantonese speech alignment.
+- Captions and narration must be written explicitly in the chosen language. Do not claim automatic speech alignment.

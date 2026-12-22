@@ -18,6 +18,8 @@ def test_project_create_is_private(repo: Path) -> None:
     assert path.is_dir()
     assert (path / "project.yaml").is_file()
     assert (path / "characters.yaml").is_file()
+    assert (path / "script.example.md").is_file()
+    assert (path / "storyboard.example.json").is_file()
     assert not (path / "project.example.yaml").exists()
     validate_project_files(path)
     assert git_check_ignore(path, repo)

@@ -8,7 +8,8 @@ alwaysApply: true
 1. Initialize with `agentic-video init` and `agentic-video doctor`.
 2. Create a private project from public templates.
 3. Customize copied files only under `workspace/projects/<name>/`.
-4. Persist episode state in the manifest. Do not rely on chat memory.
-5. Discover Higgsfield models live. Do not invent model IDs or prices.
-6. Assemble with FFmpeg. Captions must already have timestamps.
-7. Export only after final approval and output validation.
+4. Before planning or generating, run the customization check. If anything is missing, stop and ask the user. Run the check again after they answer.
+5. Persist episode state in the manifest. Do not rely on chat memory.
+6. Discover Higgsfield models live. Do not invent model IDs or prices.
+7. Assemble with FFmpeg. Captions must already have timestamps.
+8. Export only after final approval and output validation.

@@ -6,6 +6,7 @@ alwaysApply: true
 # Production safety
 
 - Stop at script, spending, asset, and final approval gates.
+- Before an actual run, check that language, characters, art style, storytelling, narrator, script, storyboard, models, and required references are customized. If not, stop and ask.
 - Paid MCP/CLI generation always consumes credits. Unlimited web allowances do not apply.
 - If a reliable credit estimate is missing, do not generate.
 - Do not overwrite approved assets. Regeneration writes a new version.

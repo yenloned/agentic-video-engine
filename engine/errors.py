@@ -13,6 +13,12 @@ class ValidationError(PipelineError):
     """Configuration, storyboard, or manifest validation failed."""
 
 
+class CustomizationError(PipelineError):
+    """Required creative customization is missing before a production run."""
+
+    exit_code = 2
+
+
 class PrivacyError(PipelineError):
     """A private path or credential-safety rule was violated."""
 

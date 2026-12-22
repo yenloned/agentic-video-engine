@@ -1,9 +1,12 @@
 name: PROJECT_NAME_PLACEHOLDER
+# Set the generation language for this private project. Do not assume Cantonese.
 language: en
 aspect_ratio: "9:16"
 credits:
   per_episode_budget: 200
   max_retries: 2
+# Set true when this series needs approved character reference images before generation.
+character_references_required: false
 generation:
   # Leave blank until live model discovery. Do not invent model IDs.
   # After Higgsfield login: higgsfield model list --json

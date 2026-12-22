@@ -15,6 +15,7 @@ from engine.init_system import initialize
 from engine.paths import episode_dir, project_dir, repo_root
 from engine.pipeline.assemble import assemble_episode, export_episode
 from engine.pipeline.generate import generate_episode, plan_episode
+from engine.pipeline.readiness import check_episode_readiness, check_project_customization
 from engine.pipeline.regenerate import prepare_regeneration
 from engine.projects import create_project, list_projects
 from engine.providers import get_provider
@@ -54,6 +55,9 @@ def _build_parser() -> argparse.ArgumentParser:
     create_p.set_defaults(func=_cmd_project_create)
     list_p = project_sub.add_parser("list", help="List private creative projects.")
     list_p.set_defaults(func=_cmd_project_list)
+    check_p = project_sub.add_parser("check", help="Check whether private project customization is complete.")
+    check_p.add_argument("name")
+    check_p.set_defaults(func=_cmd_project_check)
 
     episode = sub.add_parser("episode", help="Episode production workflow.")
     episode_sub = episode.add_subparsers(dest="episode_command", required=True)
@@ -63,6 +67,10 @@ def _build_parser() -> argparse.ArgumentParser:
     ep_create.add_argument("--script", type=Path)
     ep_create.add_argument("--storyboard", type=Path)
     ep_create.set_defaults(func=_cmd_episode_create)
+
+    ep_check = episode_sub.add_parser("check", help="Check whether episode customization is complete.")
+    _add_episode_ids(ep_check)
+    ep_check.set_defaults(func=_cmd_episode_check)
 
     ep_plan = episode_sub.add_parser("plan", help="Build a generation plan and credit estimate.")
     _add_episode_ids(ep_plan)
@@ -125,6 +133,12 @@ def _cmd_project_create(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_project_check(args: argparse.Namespace) -> int:
+    report = check_project_customization(project_dir(args.name))
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report["ready"] else 2
+
+
 def _cmd_project_list(_args: argparse.Namespace) -> int:
     names = list_projects()
     if not names:
@@ -144,6 +158,13 @@ def _cmd_episode_create(args: argparse.Namespace) -> int:
     )
     print(f"Created episode at {path}")
     return 0
+
+
+def _cmd_episode_check(args: argparse.Namespace) -> int:
+    project_path, episode_path = _episode_paths(args)
+    report = check_episode_readiness(project_path, episode_path, require_models=True)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report["ready"] else 2
 
 
 def _cmd_episode_plan(args: argparse.Namespace) -> int:

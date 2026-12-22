@@ -1,5 +1,6 @@
 language: en
-# Use yue or zh-HK for Cantonese narration. Captions still need explicit timestamps.
+# Change language to match the series, for example en, yue, or zh-HK.
+# Captions still need explicit timestamps.
 style: warm documentary
 pace: moderate
 notes: >

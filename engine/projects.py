@@ -27,6 +27,11 @@ TEMPLATE_MAP = {
     "narrator.example.yaml": "narrator.yaml",
 }
 
+OPTIONAL_TEMPLATE_MAP = {
+    "script.example.md": "script.example.md",
+    "storyboard.example.json": "storyboard.example.json",
+}
+
 ASSET_DIRS = (
     "references",
     "episodes",
@@ -66,6 +71,11 @@ def create_project(name: str, root: Path | None = None) -> Path:
         if not source.is_file():
             raise ValidationError(f"Missing public template: {source_name}")
         shutil.copyfile(source, destination / dest_name)
+
+    for source_name, dest_name in OPTIONAL_TEMPLATE_MAP.items():
+        source = templates / source_name
+        if source.is_file():
+            shutil.copyfile(source, destination / dest_name)
 
     config_path = destination / "project.yaml"
     config_text = config_path.read_text(encoding="utf-8")

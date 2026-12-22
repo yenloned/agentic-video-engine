@@ -3,32 +3,20 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
 
 from engine.approvals.gates import approve_gate
 from engine.assets.versioning import next_version
-from engine.episodes import create_episode
 from engine.errors import ApprovalError, RecoveryError
 from engine.pipeline.generate import generate_episode, plan_episode
 from engine.pipeline.regenerate import prepare_regeneration
-from engine.projects import create_project
 from engine.state.manifest_store import load_manifest, save_manifest
 from engine.state.recovery import assert_safe_to_submit
 from tests.fakes import FakeProvider
+from tests.helpers import make_ready_project
 
 
 def _ready_project(repo: Path) -> tuple[Path, Path]:
-    project = create_project("demo", repo)
-    config_path = project / "project.yaml"
-    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    config["generation"] = {
-        "image_model": "fake_image",
-        "video_model": "fake_video",
-        "audio_model": "fake_audio",
-    }
-    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
-    episode = create_episode("demo", "ep01", root=repo)
-    return project, episode
+    return make_ready_project(repo)
 
 
 def test_generation_requires_approvals(repo: Path) -> None:

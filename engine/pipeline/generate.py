@@ -11,6 +11,7 @@ from engine.credits.budget import add_confirmed_spend, assert_budget
 from engine.episodes import load_storyboard
 from engine.errors import ApprovalError, BudgetError, RecoveryError, ValidationError
 from engine.pipeline.preflight import build_preflight
+from engine.pipeline.readiness import assert_episode_ready
 from engine.providers.base import GenerationProvider
 from engine.schemas.manifest import utc_now
 from engine.schemas.project import load_project_config
@@ -29,6 +30,7 @@ def plan_episode(
 ) -> dict[str, Any]:
     manifest = load_manifest(episode_path)
     require_gate(manifest, "script")
+    assert_episode_ready(project_path, episode_path, require_models=True)
     return build_preflight(project_path, episode_path, provider)
 
 
@@ -46,6 +48,7 @@ def generate_episode(
     manifest = load_manifest(episode_path)
     require_gate(manifest, "script")
     require_gate(manifest, "preflight")
+    assert_episode_ready(project_path, episode_path, require_models=True)
     if not execute:
         return {
             "dry_run": True,

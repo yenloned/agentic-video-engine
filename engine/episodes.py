@@ -76,7 +76,13 @@ def create_episode(
     storyboard["episode_id"] = episode_id
     write_json(path / "storyboard.json", storyboard)
 
+    config = load_project_config(project_path)
     manifest = new_manifest(project_id=project_name, episode_id=episode_id)
+    generation = config.get("generation") or {}
+    manifest["generation"]["image_model"] = str(generation.get("image_model") or "")
+    manifest["generation"]["video_model"] = str(generation.get("video_model") or "")
+    manifest["generation"]["audio_model"] = str(generation.get("audio_model") or "")
+    manifest["credits"]["budget"] = config["credits"]["per_episode_budget"]
     save_manifest(path, manifest)
     return path
 

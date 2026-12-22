@@ -6,8 +6,9 @@ You are operating an open-source video production framework. Creative work is pr
 
 - Speak to the user in Cantonese.
 - Keep public documents in English.
-- Private scripts, captions, and narrator notes may be Cantonese.
-- Do not claim automatic Cantonese speech alignment. Captions need explicit timestamps.
+- Generation language is not fixed. Use the language in the private project's `project.yaml` and `narrator.yaml`.
+- Scripts, captions, and narrator notes follow that customized language.
+- Do not claim automatic speech alignment. Captions need explicit timestamps.
 
 ## Architecture
 
@@ -23,14 +24,16 @@ You are operating an open-source video production framework. Creative work is pr
 3. `agentic-video project create <name>`
 4. Help the user edit files under `workspace/projects/<name>/`
 5. Create an episode, write or import a script and storyboard
-6. Stop for script approval
-7. Discover models with the live Higgsfield catalog. Do not invent IDs.
-8. Plan costs. If the estimate is unreliable, stop.
-9. Stop for spending approval
-10. Generate only through the CLI after `--execute --confirm-spend`
-11. Assemble with FFmpeg and validate with ffprobe
-12. Stop for asset review and final review
-13. Targeted regeneration creates a new version; approved files stay
+6. Run `agentic-video project check <name>` and `agentic-video episode check --project <name> --episode <id>`
+7. If any customization factor is missing, stop and ask the user. Do not continue until the check passes.
+8. Stop for script approval
+9. Discover models with the live Higgsfield catalog. Do not invent IDs.
+10. Plan costs. If the estimate is unreliable, stop.
+11. Stop for spending approval
+12. Generate only through the CLI after `--execute --confirm-spend`
+13. Assemble with FFmpeg and validate with ffprobe
+14. Stop for asset review and final review
+15. Targeted regeneration creates a new version; approved files stay
 
 ## Hard rules
 

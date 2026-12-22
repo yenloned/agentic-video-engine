@@ -1,24 +1,35 @@
 {
   "episode_id": "ep01",
   "aspect_ratio": "9:16",
+  "target_duration_seconds": 28,
   "shots": [
     {
       "id": "shot-001",
       "order": 1,
-      "duration_seconds": 4,
-      "image_prompt": "The Courier under a streetlamp in the rain, watercolor documentary style.",
-      "video_prompt": "Slow push-in as rain streaks across the frame.",
-      "narration": "The city held its breath before the last delivery.",
+      "duration_seconds": 6,
+      "image_prompt": "Two original cartoon friends at a small table, one dumpling left on a plate, simple background.",
+      "video_prompt": "They both gesture politely toward the dumpling, then look away.",
+      "narration": "Two friends. One remaining dumpling. Nobody wants to look greedy.",
       "trim_start": 0,
       "trim_end": null
     },
     {
       "id": "shot-002",
       "order": 2,
-      "duration_seconds": 4,
-      "image_prompt": "The Archivist opens a sealed letter in a small library.",
-      "video_prompt": "The Archivist looks up as the door opens.",
-      "narration": "Some letters arrive later than the people who sent them.",
+      "duration_seconds": 8,
+      "image_prompt": "Close-up of both faces, overly polite smiles, the dumpling still untouched.",
+      "video_prompt": "They keep offering the dumpling to each other. The smiles get tighter.",
+      "narration": "You eat it. No, you eat it.",
+      "trim_start": 0,
+      "trim_end": null
+    },
+    {
+      "id": "shot-003",
+      "order": 3,
+      "duration_seconds": 8,
+      "image_prompt": "A waiter lifts the plate. Both friends freeze, suddenly no longer polite.",
+      "video_prompt": "The plate leaves. Both characters reach too late.",
+      "narration": "The waiter takes the plate. Now they both want it.",
       "trim_start": 0,
       "trim_end": null
     }
@@ -26,13 +37,18 @@
   "captions": [
     {
       "start": 0.0,
-      "end": 3.8,
-      "text": "The city held its breath before the last delivery."
+      "end": 5.5,
+      "text": "Two friends. One remaining dumpling. Nobody wants to look greedy."
     },
     {
-      "start": 4.0,
-      "end": 7.8,
-      "text": "Some letters arrive later than the people who sent them."
+      "start": 6.0,
+      "end": 13.5,
+      "text": "You eat it. No, you eat it."
+    },
+    {
+      "start": 14.0,
+      "end": 21.5,
+      "text": "The waiter takes the plate. Now they both want it."
     }
   ]
 }

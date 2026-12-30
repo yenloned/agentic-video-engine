@@ -45,6 +45,8 @@ agentic-video project create my-series
 
 Edit files under `workspace/projects/my-series/`. Those files stay local.
 
+To see the live workspace, including references, Muse reel-reference status, and the setup guideline, run `agentic-video dashboard`. If no private project exists yet, the dashboard shows the first-run steps. It is read-only and stays on localhost. See [Workspace dashboard](dashboard.html).
+
 `workspace/` is Git-ignored. Clone users should inspect `examples/sample-project/` for the standard private layout, including `character-bible.md`, narrator notes, writing rules, and `references/character-sheets/`.
 
 Then check customization:
@@ -54,7 +56,16 @@ agentic-video project check my-series
 agentic-video project sheets my-series check
 ```
 
-If the check fails, stop and complete the missing factors before continuing. A missing required character sheet is first-time generation: discover models after Higgsfield is connected, estimate cost, ask for spending permission, generate, then stop for approval or regeneration.
+If the series uses Instagram reel style as a reference, set `reel_reference` in the private `project.yaml`, then:
+
+```bash
+agentic-video project reel-reference my-series check
+agentic-video project reel-reference my-series export-prompt
+```
+
+Paste the exported prompt into Meta Muse. Connect Instagram in Muse with the official account flow. Import Muse's style notes before writing or planning. See [Muse reel reference](muse-reel-reference.html). The engine does not log in to Instagram or Muse, and it does not ask for those passwords.
+
+If the check fails, stop and complete the missing factors before continuing. A missing required character sheet is first-time generation: discover models after Higgsfield is connected, estimate cost, ask for spending permission, generate, then stop for approval or regeneration. A missing required reel-style note is a Muse handoff: export the prompt, wait for the paste, import it, then check again.
 
 ## 4. Produce an episode
 
@@ -65,7 +76,7 @@ agentic-video episode qa --project my-series --episode ep01
 agentic-video episode approve --project my-series --episode ep01 --gate script
 ```
 
-If the script is still a placeholder, `episode check` prints a complete Claude prompt. Internal-authoring projects use the DRAFT format. External-authoring projects export a standalone JSON-contract prompt. Write the draft only when the project allows internal authoring. Otherwise paste the prompt into Claude and import the JSON response. Do not stop with only questions.
+If required reel-style notes are missing, `episode check` prints a Muse prompt first and waits for the imported notes. If the script is still a placeholder after that, `episode check` prints a complete Claude prompt. Internal-authoring projects use the DRAFT format. External-authoring projects export a standalone JSON-contract prompt. Write the draft only when the project allows internal authoring. Otherwise paste the prompt into Claude and import the JSON response. Do not stop with only questions.
 
 If `authoring.mode` is `external`, Cursor must not write the story or hand Claude a local draft. `episode check` and `episode qa` require a Claude `NEW_EPISODE` import before revision or approval. Save the pasted JSON as `handoff/claude-paste.json`, not as an unimported `*-response.json` file. The exported prompt starts with `BLANK: [BLANK]`. Fill it only when you want Claude to use that story or topic.
 

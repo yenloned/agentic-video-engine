@@ -24,6 +24,7 @@ def test_project_create_is_private(repo: Path) -> None:
     assert (path / "scriptwriting-rules.md").is_file()
     assert (path / "references" / "README.md").is_file()
     assert (path / "references" / "character-sheets").is_dir()
+    assert (path / "references" / "reel-style.md").is_file()
     assert not (path / "project.example.yaml").exists()
     validate_project_files(path)
     assert git_check_ignore(path, repo)
@@ -51,6 +52,7 @@ def test_public_sample_project_shows_standard_layout() -> None:
         "branding.md",
         "references/README.md",
         "references/character-sheets/.gitkeep",
+        "references/reel-style.md",
         "episodes/ep01/script.md",
         "episodes/ep01/storyboard.json",
     )
@@ -67,6 +69,8 @@ def test_public_sample_project_shows_standard_layout() -> None:
         Path(__file__).resolve().parents[1] / "docs" / "architecture.md",
         Path(__file__).resolve().parents[1] / "docs" / "troubleshooting.md",
         Path(__file__).resolve().parents[1] / "docs" / "index.md",
+        Path(__file__).resolve().parents[1] / "docs" / "muse-reel-reference.md",
+        Path(__file__).resolve().parents[1] / "docs" / "dashboard.md",
         Path(__file__).resolve().parents[1] / ".cursor" / "rules" / "agent-behavior.mdc",
         Path(__file__).resolve().parents[1] / ".cursor" / "rules" / "workflow.mdc",
     )

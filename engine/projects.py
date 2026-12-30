@@ -37,6 +37,7 @@ OPTIONAL_TEMPLATE_MAP = {
     "production-guidelines.example.md": "production-guidelines.md",
     "branding.example.md": "branding.md",
     "references.example.md": "references/README.md",
+    "reel-style.example.md": "references/reel-style.md",
 }
 
 ASSET_DIRS = (

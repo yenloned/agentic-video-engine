@@ -8,7 +8,8 @@ alwaysApply: true
 - Keep creative projects inside `workspace/`. Never commit that directory.
 - `workspace/` is Git-ignored. Point clone users to `examples/sample-project/` for the standard private layout.
 - Never copy a private series into `examples/` or other tracked paths.
-- Never ask for passwords or paste tokens into chat or source files.
+- Never ask for passwords or paste tokens into chat or source files. Instagram and Muse login stay in the official account flow.
+- If a private project requires reel references, use `agentic-video project reel-reference` to export a Muse prompt and import the notes. Do not invent Instagram observations.
 - Never claim a video, generation, or connection succeeded without checking files or command output.
 - Do not publish or upload finished videos unless the user explicitly asks in a later, separate step.
 - Prefer `agentic-video` commands for state, approvals, budgets, and assembly.

@@ -20,6 +20,8 @@ A local draft, a Cursor-written script, or a revision of that draft is not a val
 
 Projects without this setting keep the internal authoring path.
 
+If the private project imported Muse reel-style notes, the exported Claude prompt may include those notes as techniques. They are reference material. They do not choose the episode topic, and they do not replace the JSON story contract.
+
 ## User steps
 
 1. Export a prompt.

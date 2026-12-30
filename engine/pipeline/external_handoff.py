@@ -52,6 +52,7 @@ REQUIRED_SOURCES = (
 OPTIONAL_SOURCES = (
     "branding.md",
     "format-reference.md",
+    "references/reel-style.md",
 )
 PLACEHOLDER_MARKERS = (
     "PROJECT_NAME_PLACEHOLDER",
@@ -432,6 +433,15 @@ def _load_required_sources(project_path: Path) -> dict[str, str]:
         path = project_path / name
         if path.is_file():
             text = read_text(path)
+            if name == "references/reel-style.md":
+                from engine.pipeline.reel_reference import usable_reel_style_text
+
+                usable = usable_reel_style_text(project_path)
+                if not usable:
+                    continue
+                text = usable
+            if name == "format-reference.md" and "imported-from: muse-reel-reference" in text:
+                continue
             if text.strip():
                 loaded[name] = text
     brief = project_path / "references.md"
@@ -556,6 +566,16 @@ def _build_prompt(
     )
     if "format-reference.md" in sources:
         sections.extend(["", sources["format-reference.md"].strip()])
+    if "references/reel-style.md" in sources:
+        sections.extend(
+            [
+                "",
+                "### Imported reel-style notes",
+                "Use these notes as techniques only. Do not copy plots, lines, voices, or designs.",
+                "",
+                sources["references/reel-style.md"].strip(),
+            ]
+        )
     sections.extend(
         [
             "",

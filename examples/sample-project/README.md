@@ -22,6 +22,7 @@ sample-project/
   references/
     README.md
     character-sheets/
+    reel-style.md
   episodes/
     ep01/
       script.md
@@ -38,3 +39,5 @@ agentic-video project create my-series
 That command writes into Git-ignored `workspace/projects/my-series/`. Do not commit private characters, scripts, sheets, or outputs.
 
 If the series needs character references, store approved sheets in `references/character-sheets/<character-id>/` and check them with `agentic-video project sheets my-series check`.
+
+If the series uses Instagram reel style as a reference, keep the Muse notes in `references/reel-style.md`. Check them with `agentic-video project reel-reference my-series check`. Public examples use placeholder page names only.

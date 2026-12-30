@@ -14,6 +14,12 @@ credits:
   max_retries: 2
 # Set true when this series needs approved character reference images before generation.
 character_references_required: false
+# Optional. Use Meta Muse to summarize Instagram reel style before writing.
+# The engine never logs in to Instagram or Muse. It exports a prompt and imports notes.
+# reel_reference:
+#   required: false
+#   source: muse
+#   pages: []
 generation:
   # Leave blank until live model discovery. Do not invent model IDs.
   # After Higgsfield login: higgsfield model list --json

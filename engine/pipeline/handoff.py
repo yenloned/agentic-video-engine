@@ -31,6 +31,7 @@ OPTIONAL_PRIVATE_FILES = (
     "creative-direction.md",
     "references.md",
     "format-reference.md",
+    "references/reel-style.md",
     "character-bible.md",
     "narrator-bible.md",
     "scriptwriting-rules.md",
@@ -302,7 +303,17 @@ def build_handoff_prompt(
             continue
         path = project_path / name
         if path.is_file():
-            extras.append(f"## {name}\n\n{read_text(path).strip()}")
+            text = read_text(path)
+            if name == "references/reel-style.md":
+                from engine.pipeline.reel_reference import usable_reel_style_text
+
+                usable = usable_reel_style_text(project_path)
+                if not usable:
+                    continue
+                text = usable
+            if name == "format-reference.md" and "imported-from: muse-reel-reference" in text:
+                continue
+            extras.append(f"## {name}\n\n{text.strip()}")
             seen.add(name)
 
     task_line = {

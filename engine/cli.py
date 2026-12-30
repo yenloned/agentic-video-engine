@@ -44,6 +44,13 @@ from engine.pipeline.readiness import (
     check_project_customization,
     episode_needs_writing,
 )
+from engine.pipeline.reel_reference import (
+    export_muse_prompt,
+    import_muse_notes,
+    inspect_reel_reference,
+    load_reel_reference_config,
+    reel_reference_needed,
+)
 from engine.pipeline.regenerate import prepare_regeneration
 from engine.projects import create_project, list_projects
 from engine.providers import get_provider
@@ -79,6 +86,12 @@ def _build_parser() -> argparse.ArgumentParser:
     usage_p = sub.add_parser("cursor-usage", help="Read the third-party Cursor model usage pool.")
     usage_p.set_defaults(func=_cmd_cursor_usage)
 
+    dash_p = sub.add_parser("dashboard", help="Open a local read-only dashboard of the private workspace.")
+    dash_p.add_argument("--host", default="127.0.0.1")
+    dash_p.add_argument("--port", type=int, default=8765)
+    dash_p.add_argument("--no-browser", action="store_true")
+    dash_p.set_defaults(func=_cmd_dashboard)
+
     project = sub.add_parser("project", help="Manage private creative projects.")
     project_sub = project.add_subparsers(dest="project_command", required=True)
     create_p = project_sub.add_parser("create", help="Create a private project from public templates.")
@@ -103,6 +116,21 @@ def _build_parser() -> argparse.ArgumentParser:
     sheets_p.add_argument("--execute", action="store_true")
     sheets_p.add_argument("--confirm-spend", action="store_true")
     sheets_p.set_defaults(func=_cmd_project_sheets)
+    reel_p = project_sub.add_parser(
+        "reel-reference",
+        help="Export a Muse prompt or import Instagram reel-style notes.",
+    )
+    reel_p.add_argument("name")
+    reel_p.add_argument(
+        "action",
+        nargs="?",
+        default="check",
+        choices=["check", "export-prompt", "import"],
+    )
+    reel_p.add_argument("--page", action="append", default=[])
+    reel_p.add_argument("--url", action="append", default=[])
+    reel_p.add_argument("--from-file", type=Path)
+    reel_p.set_defaults(func=_cmd_project_reel_reference)
 
     episode = sub.add_parser("episode", help="Episode production workflow.")
     episode_sub = episode.add_subparsers(dest="episode_command", required=True)
@@ -236,6 +264,19 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
     return 0 if result["offline_ready"] else 1
 
 
+def _cmd_dashboard(args: argparse.Namespace) -> int:
+    from engine.dashboard.server import serve_dashboard
+
+    server = serve_dashboard(host=args.host, port=args.port, open_browser=not args.no_browser)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Dashboard stopped.")
+    finally:
+        server.server_close()
+    return 0
+
+
 def _cmd_cursor_usage(_args: argparse.Namespace) -> int:
     result = read_cursor_usage()
     print(json.dumps(result, indent=2))
@@ -250,8 +291,18 @@ def _cmd_project_create(args: argparse.Namespace) -> int:
 
 
 def _cmd_project_check(args: argparse.Namespace) -> int:
-    report = check_project_customization(project_dir(args.name))
+    project_path = project_dir(args.name)
+    report = check_project_customization(project_path)
     print(json.dumps(report, indent=2, ensure_ascii=False))
+    config = load_reel_reference_config(project_path)
+    if not report["ready"] and reel_reference_needed(config) and config["pages"]:
+        notes_missing = any(item["factor"] == "reel_style" for item in report["missing"])
+        if notes_missing:
+            exported = export_muse_prompt(project_path)
+            print("--- MUSE HANDOFF PROMPT ---")
+            print(exported["prompt"])
+            print(exported["footer"])
+            print(f"Prompt written to {exported['prompt_path']}")
     return 0 if report["ready"] else 2
 
 
@@ -294,6 +345,36 @@ def _cmd_project_sheets(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_project_reel_reference(args: argparse.Namespace) -> int:
+    project_path = project_dir(args.name)
+    if args.action == "check":
+        report = inspect_reel_reference(project_path)
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        if not report["ready"] and report["needed"]:
+            config = load_reel_reference_config(project_path)
+            if config["pages"] or args.page or args.url:
+                exported = export_muse_prompt(
+                    project_path,
+                    pages=args.page,
+                    urls=args.url,
+                )
+                print("--- MUSE HANDOFF PROMPT ---")
+                print(exported["prompt"])
+                print(exported["footer"])
+                print(f"Prompt written to {exported['prompt_path']}")
+        return 0 if report["ready"] or not report["needed"] else 2
+    if args.action == "export-prompt":
+        exported = export_muse_prompt(project_path, pages=args.page, urls=args.url)
+        print(json.dumps({key: exported[key] for key in exported if key != "prompt"}, indent=2, ensure_ascii=False))
+        print(exported["prompt"])
+        return 0
+    if not args.from_file:
+        raise ValidationError("reel-reference import needs --from-file.")
+    result = import_muse_notes(project_path, args.from_file.read_text(encoding="utf-8"))
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_project_list(_args: argparse.Namespace) -> int:
     names = list_projects()
     if not names:
@@ -319,6 +400,16 @@ def _cmd_episode_check(args: argparse.Namespace) -> int:
     project_path, episode_path = _episode_paths(args)
     report = check_episode_readiness(project_path, episode_path, require_models=True)
     print(json.dumps(report, indent=2, ensure_ascii=False))
+    reel_missing = any(item["factor"] in {"reel_style", "reel_reference_pages"} for item in report["missing"])
+    if reel_missing:
+        config = load_reel_reference_config(project_path)
+        if config["pages"]:
+            exported = export_muse_prompt(project_path)
+            print("--- MUSE HANDOFF PROMPT ---")
+            print(exported["prompt"])
+            print(exported["footer"])
+            print(f"Prompt written to {exported['prompt_path']}")
+        return 2
     if episode_needs_writing(episode_path) or external_needs_new_story(project_path, episode_path):
         if is_external_authoring(project_path):
             exported = export_claude_prompt(project_path, episode_path, mode="NEW_EPISODE")

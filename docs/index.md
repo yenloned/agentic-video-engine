@@ -35,6 +35,8 @@ Read the full [how to run guide](https://github.com/yenloned/agentic-video-engin
 - [Getting started](getting-started.html)
 - [Customization](customization.html)
 - [Architecture](architecture.html)
+- [Muse reel reference](muse-reel-reference.html)
+- [Workspace dashboard](dashboard.html)
 - [Story QA](story-qa.html)
 - [External authoring](external-authoring.html)
 - [Sample project layout](https://github.com/yenloned/agentic-video-engine/tree/main/examples/sample-project)

@@ -47,6 +47,12 @@ The MVP burns timestamped SRT files with FFmpeg's `subtitles` filter. Confirm th
 
 Keep the raw response in the private episode `handoff/` folder. Import keeps `last-raw-response.txt` and reports the exact field or mismatch. Export a correction prompt with `agentic-video episode export-prompt --correction`. Do not repair the story in Cursor. If project settings changed after export, export again. If candidate history changed, import rechecks the latest ledger before advancing.
 
+## Dashboard does not start
+
+`agentic-video dashboard` binds to localhost only. If the port is busy, pass `--port` with a free port. The dashboard reads `workspace/` and does not create private projects by itself.
+
+If the dashboard opens with no projects, follow the on-screen first-run steps: `agentic-video init`, `agentic-video doctor`, then `agentic-video project create my-series`. Inspect `examples/sample-project/` for the public layout. Refresh after the project exists.
+
 ## Looking for a workspace example
 
 `workspace/` is Git-ignored. The public layout is `examples/sample-project/`. Create a real private project with `agentic-video project create <name>`.
@@ -54,6 +60,14 @@ Keep the raw response in the private episode `handoff/` folder. Import keeps `la
 ## Missing character sheets
 
 If `character_references_required` is true, run `agentic-video project sheets <name> check`. Missing sheets are first-time generation. Discover live models, estimate cost, and wait for spending permission before `--execute --confirm-spend`.
+
+## Missing Muse reel-style notes
+
+If `reel_reference.required` is true, or `reel_reference.pages` is not empty, run `agentic-video project reel-reference <name> check`. Export a Muse prompt, paste it into Muse, then import the reply. Do not paste an Instagram password into chat. Do not invent the style notes in Cursor. See the Muse reel reference guide.
+
+## Muse reel-reference import failed
+
+Keep the raw Muse paste in the private project. The importer rejects empty notes, missing required headings, leftover placeholders, and secret-looking text. Export the prompt again if the page list changed. A successful import is reference material, not script approval.
 
 ## Workspace files appear in Git
 

@@ -42,6 +42,9 @@ def check_project_customization(project_path: Path, root: Path | None = None) ->
     _check_characters(missing, project_path, loaded["project.yaml"], loaded["characters.yaml"], templates)
     _check_narrator(missing, loaded["narrator.yaml"], templates / "narrator.example.yaml")
     _check_generation_preferences(missing, loaded["project.yaml"], require_models=False)
+    from engine.pipeline.reel_reference import missing_reel_reference_items
+
+    missing.extend(missing_reel_reference_items(project_path, root=root))
 
     return _result(project_path.name, None, missing)
 

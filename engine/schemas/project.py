@@ -64,6 +64,7 @@ def validate_project_files(project_path: Path) -> dict[str, Any]:
     _validate_narrator(loaded["narrator.yaml"])
     _validate_story_pov(loaded["project.yaml"], loaded["characters.yaml"])
     _validate_authoring(loaded["project.yaml"])
+    _validate_reel_reference(loaded["project.yaml"])
     return loaded
 
 
@@ -91,6 +92,33 @@ def _validate_project_yaml(data: dict[str, Any]) -> None:
     for key in ("width", "height", "fps"):
         if not isinstance(output.get(key), int) or output[key] <= 0:
             raise ValidationError(f"output.{key} must be a positive integer.")
+
+
+def _validate_reel_reference(project: dict[str, Any]) -> None:
+    raw = project.get("reel_reference")
+    if raw is None:
+        return
+    if not isinstance(raw, dict):
+        raise ValidationError("reel_reference must be a mapping.")
+    source = str(raw.get("source") or "muse").strip() or "muse"
+    if source != "muse":
+        raise ValidationError("reel_reference.source must be muse.")
+    pages = raw.get("pages")
+    if pages is None:
+        return
+    if not isinstance(pages, list):
+        raise ValidationError("reel_reference.pages must be a list.")
+    for index, page in enumerate(pages):
+        if isinstance(page, str):
+            if not page.strip():
+                raise ValidationError(f"reel_reference.pages[{index}] is empty.")
+            continue
+        if not isinstance(page, dict):
+            raise ValidationError(f"reel_reference.pages[{index}] must be a handle or mapping.")
+        handle = str(page.get("handle") or "").strip()
+        url = str(page.get("url") or "").strip()
+        if not handle and not url:
+            raise ValidationError(f"reel_reference.pages[{index}] needs a handle or url.")
 
 
 def _validate_authoring(project: dict[str, Any]) -> None:

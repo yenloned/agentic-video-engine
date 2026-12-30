@@ -18,7 +18,7 @@ This project is for people who want an agent-driven video pipeline: Cursor or an
 - FFmpeg and ffprobe
 - A Higgsfield account with credits, when you are ready to generate
 
-You do not need to log in to Higgsfield just to install or try the local tools.
+You do not need to log in to Higgsfield just to install or try the local tools. Instagram reel references, when used, go through Meta Muse and stay in the private project.
 
 Automated generation uses Higgsfield credits. Website free or unlimited allowances do not apply.
 
@@ -67,6 +67,14 @@ workspace/projects/my-series/
 
 `workspace/` is Git-ignored, so a committed `workspace-example/` folder would not survive in the public repository. The standard layout is published in `examples/sample-project/` instead. That folder uses placeholder characters only.
 
+To view the live private workspace, including references and the setup guideline:
+
+```bash
+agentic-video dashboard
+```
+
+The dashboard is read-only and binds to localhost. It shows Muse reel-reference status when a series is open. If no private project exists yet, it shows the first-run steps. See [docs/dashboard.md](docs/dashboard.md).
+
 ```text
 my-series/
   project.yaml
@@ -103,6 +111,7 @@ Edit these files:
 - `production-guidelines.md` — production rules
 - `branding.md` — series branding
 - `references/` — source images and approved sheets in `character-sheets/<character-id>/`
+- `references/reel-style.md` — optional Muse notes for Instagram reel style
 
 Set `language` in both `project.yaml` and `narrator.yaml`. The engine uses that language. It does not assume Cantonese.
 
@@ -167,6 +176,15 @@ If the agent is not writing the draft, it must still give that complete Claude p
 
 ### 6. Check customization before any run
 
+If the series should follow Instagram reel style from named pages, set `reel_reference` in the private `project.yaml`. Export a Meta Muse prompt, connect Instagram in Muse with the official account flow, then import the style notes. See [docs/muse-reel-reference.md](docs/muse-reel-reference.md). Do not paste an Instagram or Muse password into chat.
+
+```bash
+agentic-video project reel-reference my-series check
+agentic-video project reel-reference my-series export-prompt
+```
+
+Then check customization:
+
 ```bash
 agentic-video project check my-series
 agentic-video project sheets my-series check
@@ -178,9 +196,11 @@ If the check fails, stop. Fill in the missing items, then run the check again. D
 
 `episode qa` reviews story logic, continuity, and comedy. `BLOCK` or `REVISE` stops approval. `PASS` is not human approval.
 
-The check looks at language, characters, art style, storytelling, narrator, script, storyboard, captions, models, and required character sheets.
+The check looks at language, characters, art style, storytelling, narrator, script, storyboard, captions, models, required character sheets, and required reel-style notes.
 
 If a required character sheet is missing, treat it as first-time generation. Discover live image models after Higgsfield is connected, estimate the cost, stop for spending permission, generate with Higgsfield, save the sheet under `references/character-sheets/<character-id>/`, then stop for approval or a regeneration with feedback. Approved sheets stay in place. A regeneration writes a new version.
+
+If required reel-style notes are missing, export the Muse prompt, wait for the paste, import it, then check again. Those notes are technique references. They are not a script and not approval.
 
 ### 7. Approve the script
 
@@ -303,6 +323,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 - [Sample script](examples/sample-script.md)
 - [Sample storyboard](examples/sample-storyboard.json)
 - [Higgsfield setup](docs/higgsfield-integration.md)
+- [Muse reel reference](docs/muse-reel-reference.md)
+- [Workspace dashboard](docs/dashboard.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md)
 

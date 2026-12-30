@@ -28,6 +28,10 @@ Episode state lives in `manifest.json` on disk. Chat memory is not authoritative
 
 If a project requires character references, the engine checks `references/character-sheets/<character-id>/`. A missing sheet is first-time generation: estimate cost, ask for permission, generate with Higgsfield, save a new version in the private project, then stop for approval or a regeneration. Use `agentic-video project sheets <name>`. Approved sheets stay in place.
 
+## Muse reel reference
+
+If a project requires Instagram reel style notes, or lists reference pages, the engine checks `references/reel-style.md`. Missing notes are a Muse handoff: export a standalone prompt, let the user run it in Muse, import the paste, then stop for review of those notes. The engine does not log in to Instagram or Muse. Imported notes are technique references for later writing. They are not a script and not approval. See [Muse reel reference](muse-reel-reference.html).
+
 ## Story QA
 
 After a draft exists, `agentic-video episode qa` checks story logic, continuity, comedy, story POV, and timing labels. If `project.yaml` sets `story_pov.mode: fixed`, the workflow applies `story_pov.owner` and does not choose a POV per episode. Script approval and production stay blocked unless QA returns `PASS` and a human still approves the script. See [Story QA](story-qa.html).
@@ -39,6 +43,10 @@ Writing or reviewing a script with a third-party Cursor model is gated on the Ot
 ## Providers
 
 The MVP implements Higgsfield only. Other providers can be added behind `GenerationProvider` later.
+
+## Workspace dashboard
+
+`agentic-video dashboard` serves a local read-only view of `workspace/`. It shows projects, episodes, character sheets, reference files, Muse reel-reference status, and the pipeline guideline. If no private project exists, it shows the first-run steps. It does not create the workspace, log in to Muse or Instagram, approve work, or spend credits. See [Workspace dashboard](dashboard.html).
 
 ## Privacy
 

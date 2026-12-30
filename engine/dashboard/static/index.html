@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workspace dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" data-i18n="eyebrow">Private workspace</p>
+        <h1>Agentic Video Engine</h1>
+      </div>
+      <div class="topbar-meta">
+        <span id="workspace-path" data-i18n="loading">Loading workspace…</span>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="zh-TW">繁中</button>
+        </div>
+        <button id="refresh" type="button" data-i18n="refresh">Refresh</button>
+      </div>
+    </header>
+    <main class="layout">
+      <aside class="sidebar">
+        <nav class="view-switch">
+          <button type="button" data-view="workspace" class="active" data-i18n="workspace">Workspace</button>
+          <button type="button" data-view="guide" data-i18n="guide">Guide</button>
+        </nav>
+        <h2 data-i18n="projects">Projects</h2>
+        <div id="project-list" class="project-list"></div>
+        <p class="hint" data-i18n="hint">Reads live files from workspace/. Public layout example: examples/sample-project/. This dashboard is read-only.</p>
+      </aside>
+      <section class="content">
+        <div id="guide" class="hidden"></div>
+        <div id="empty" class="empty hidden"></div>
+        <div id="project-view" class="hidden">
+          <div class="hero">
+            <div>
+              <p class="eyebrow" id="project-id"></p>
+              <h2 id="project-title"></h2>
+              <p id="project-meta" class="muted"></p>
+            </div>
+            <div id="status-pills" class="pills"></div>
+          </div>
+          <nav class="tabs">
+            <button type="button" data-tab="overview" class="active" data-i18n="overview">Overview</button>
+            <button type="button" data-tab="references" data-i18n="references">References</button>
+            <button type="button" data-tab="episodes" data-i18n="episodes">Episodes</button>
+            <button type="button" data-tab="files" data-i18n="files">Files</button>
+          </nav>
+          <section id="tab-overview" class="tab-panel"></section>
+          <section id="tab-references" class="tab-panel hidden"></section>
+          <section id="tab-episodes" class="tab-panel hidden"></section>
+          <section id="tab-files" class="tab-panel hidden"></section>
+        </div>
+      </section>
+    </main>
+    <aside id="preview" class="preview hidden">
+      <div class="preview-bar">
+        <strong id="preview-title"></strong>
+        <button id="preview-close" type="button" data-i18n="close">Close</button>
+      </div>
+      <pre id="preview-body"></pre>
+    </aside>
+    <script src="/static/i18n.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-"""Localhost-only dashboard server for the private workspace."""
+"""Localhost dashboard server for the private workspace."""
 
 from __future__ import annotations
 
@@ -10,6 +10,15 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from engine.dashboard.actions import (
+    confirm_official_connect,
+    export_episode_claude_prompt,
+    export_project_muse_prompt,
+    import_episode_claude_paste,
+    import_project_muse_paste,
+    read_handoff_prompt,
+    record_cursor_usage,
+)
 from engine.dashboard.snapshot import (
     IMAGE_SUFFIXES,
     build_project_snapshot,
@@ -17,7 +26,7 @@ from engine.dashboard.snapshot import (
     read_workspace_text,
     resolve_workspace_file,
 )
-from engine.errors import ValidationError
+from engine.errors import PipelineError, ValidationError
 from engine.paths import repo_root
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -39,7 +48,7 @@ def serve_dashboard(
     bound_host, bound_port = server.server_address[:2]
     url = f"http://{bound_host}:{bound_port}/"
     print(f"Workspace dashboard: {url}")
-    print("Read-only. Private workspace files stay on this machine.")
+    print("Localhost only. Official logins stay in the browser. No passwords are collected.")
     if open_browser:
         webbrowser.open(url)
     return server
@@ -67,6 +76,17 @@ def _handler_for(root: Path):
                         raise ValidationError("Unknown project route.")
                     self._send_json(build_project_snapshot(name, root))
                     return
+                if path == "/api/prompt":
+                    query = parse_qs(parsed.query)
+                    self._send_json(
+                        read_handoff_prompt(
+                            (query.get("project") or [""])[0],
+                            root=root,
+                            kind=(query.get("kind") or [""])[0],
+                            episode_id=(query.get("episode") or [""])[0],
+                        )
+                    )
+                    return
                 if path == "/api/file":
                     query = parse_qs(parsed.query)
                     project = (query.get("project") or [""])[0]
@@ -86,11 +106,100 @@ def _handler_for(root: Path):
                 self._send_json({"error": "Not found"}, status=404)
             except ValidationError as exc:
                 self._send_json({"error": str(exc)}, status=400)
+            except PipelineError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+            except Exception as exc:  # pragma: no cover - unexpected server errors
+                self._send_json({"error": str(exc)}, status=500)
+
+        def do_POST(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            path = unquote(parsed.path)
+            try:
+                self._assert_local_write()
+                payload = self._read_json_body()
+                if path == "/api/cursor-usage":
+                    self._send_json(record_cursor_usage(payload.get("percent_used"), root=root))
+                    return
+                if path == "/api/connect":
+                    self._send_json(confirm_official_connect(str(payload.get("target") or ""), root=root))
+                    return
+                if path == "/api/muse/export":
+                    pages = payload.get("pages") or []
+                    if isinstance(pages, str):
+                        pages = [part.strip() for part in pages.split(",") if part.strip()]
+                    self._send_json(
+                        export_project_muse_prompt(
+                            str(payload.get("project") or ""),
+                            root=root,
+                            pages=list(pages),
+                        )
+                    )
+                    return
+                if path == "/api/muse/import":
+                    self._send_json(
+                        import_project_muse_paste(
+                            str(payload.get("project") or ""),
+                            str(payload.get("paste") or ""),
+                            root=root,
+                        )
+                    )
+                    return
+                if path == "/api/claude/export":
+                    self._send_json(
+                        export_episode_claude_prompt(
+                            str(payload.get("project") or ""),
+                            str(payload.get("episode") or ""),
+                            root=root,
+                            blank=str(payload.get("blank") or ""),
+                            mode=str(payload.get("mode") or "NEW_EPISODE"),
+                        )
+                    )
+                    return
+                if path == "/api/claude/import":
+                    self._send_json(
+                        import_episode_claude_paste(
+                            str(payload.get("project") or ""),
+                            str(payload.get("episode") or ""),
+                            str(payload.get("paste") or ""),
+                            root=root,
+                        )
+                    )
+                    return
+                self._send_json({"error": "Not found"}, status=404)
+            except ValidationError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+            except PipelineError as exc:
+                self._send_json({"error": str(exc)}, status=400)
             except Exception as exc:  # pragma: no cover - unexpected server errors
                 self._send_json({"error": str(exc)}, status=500)
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A003
             return
+
+        def _assert_local_write(self) -> None:
+            host = (self.headers.get("Host") or "").split(":")[0]
+            if host not in ALLOWED_HOSTS:
+                raise ValidationError("Dashboard writes are localhost only.")
+            origin = self.headers.get("Origin")
+            if origin:
+                origin_host = urlparse(origin).hostname
+                if origin_host not in ALLOWED_HOSTS:
+                    raise ValidationError("Dashboard writes are localhost only.")
+
+        def _read_json_body(self) -> dict[str, Any]:
+            length = int(self.headers.get("Content-Length") or "0")
+            if length <= 0:
+                return {}
+            if length > 1_000_000:
+                raise ValidationError("Request body is too large.")
+            raw = self.rfile.read(length)
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise ValidationError("Request body must be JSON.") from exc
+            if not isinstance(payload, dict):
+                raise ValidationError("Request body must be a JSON object.")
+            return payload
 
         def _send_static(self, relative: str) -> None:
             target = (STATIC_DIR / relative).resolve()

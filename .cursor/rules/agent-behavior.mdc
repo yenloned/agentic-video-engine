@@ -12,7 +12,8 @@ alwaysApply: true
 - If a private project requires reel references, use `agentic-video project reel-reference` to export a Muse prompt and import the notes. Do not invent Instagram observations.
 - Never claim a video, generation, or connection succeeded without checking files or command output.
 - Do not publish or upload finished videos unless the user explicitly asks in a later, separate step.
-- Prefer `agentic-video` commands for state, approvals, budgets, and assembly.
+- Prefer `agentic-video` commands for state, approvals, budgets, and assembly. Use `agentic-video episode next` to resume from persisted state.
+- If the user asks how to run the pipeline, read `docs/how-to-run.md` and check live `agentic-video doctor` and `agentic-video next` output before answering.
 - Speak to the user in Cantonese. Keep README and other public documents in English.
 - Generation language comes from the user's private project settings, not from the chat language.
 - Load `project.yaml` `authoring`. If `authoring.mode` is `external`, Cursor must not choose a topic, invent a premise, write script lines, summarize a Cursor plot as the episode story, or revise a local draft. Export a standalone Claude prompt and import the JSON response. Leave the prompt `BLANK` for the user to fill. A new episode uses `NEW_EPISODE`. Use `REVISE_EPISODE` only for a draft that began as a Claude `NEW_EPISODE` import. Do not fall back to an internal writer.

@@ -6,8 +6,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from engine.io_utils import read_json
-from engine.paths import cache_dir
+from engine.errors import ValidationError
+from engine.io_utils import read_json, write_json
+from engine.paths import cache_dir, workspace_dir
 
 THRESHOLD_PERCENT = 50.0
 POOL_NAME = "other_models"
@@ -118,3 +119,35 @@ def read_cursor_usage(
             "and authenticated dashboard pages are not scraped."
         ),
     )
+
+
+def write_usage_snapshot(
+    percent_used: float,
+    *,
+    root: Path | None = None,
+    source: str = "user_reported",
+    plan_type: str = "percent",
+) -> dict[str, Any]:
+    if not workspace_dir(root).is_dir():
+        raise ValidationError("Create the private workspace with agentic-video init before recording usage.")
+    if not isinstance(percent_used, (int, float)) or isinstance(percent_used, bool):
+        raise ValidationError("percent_used must be a number.")
+    value = float(percent_used)
+    if value < 0 or value > 1000:
+        raise ValidationError("percent_used must be between 0 and 1000.")
+    snapshot = {
+        "pool": POOL_NAME,
+        "plan_type": plan_type,
+        "percent_used": value,
+        "checked_at": utc_now(),
+        "source": source,
+        "note": (
+            "User-reported Other Models consumed share from Cursor Settings or the usage dashboard. "
+            "No account token is stored."
+        ),
+    }
+    path = cache_dir(root) / SNAPSHOT_NAME
+    write_json(path, snapshot)
+    result = evaluate_usage_snapshot(snapshot, source=str(path))
+    result["written"] = str(path)
+    return result

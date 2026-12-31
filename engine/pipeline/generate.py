@@ -30,6 +30,11 @@ def plan_episode(
     episode_path: Path,
     provider: GenerationProvider | None = None,
 ) -> dict[str, Any]:
+    from engine.pipeline.manual_media import is_manual_generation, plan_manual_production
+
+    config = load_project_config(project_path)
+    if is_manual_generation(config):
+        return plan_manual_production(project_path, episode_path)
     manifest = load_manifest(episode_path)
     require_gate(manifest, "script")
     from engine.pipeline.story_qa import require_story_qa
@@ -49,7 +54,14 @@ def generate_episode(
     resume: bool = False,
     only_shot: str | None = None,
 ) -> dict[str, Any]:
+    from engine.pipeline.manual_media import is_manual_generation
+
     config = load_project_config(project_path)
+    if is_manual_generation(config):
+        raise ValidationError(
+            "This project uses generation.mode: manual. Import website outputs with "
+            "`agentic-video episode import-asset`. Do not start CLI generation."
+        )
     manifest = load_manifest(episode_path)
     require_gate(manifest, "script")
     require_gate(manifest, "preflight")

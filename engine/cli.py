@@ -7,8 +7,8 @@ import json
 import sys
 from pathlib import Path
 
-from engine.approvals.gates import approve_gate
-from engine.credits.cursor_usage import read_cursor_usage
+from engine.approvals.gates import approve_gate, reject_gate
+from engine.credits.cursor_usage import read_cursor_usage, write_usage_snapshot
 from engine.doctor import run_doctor
 from engine.episodes import create_episode
 from engine.errors import ApprovalError, PipelineError, ValidationError
@@ -84,9 +84,10 @@ def _build_parser() -> argparse.ArgumentParser:
     doctor_p.set_defaults(func=_cmd_doctor)
 
     usage_p = sub.add_parser("cursor-usage", help="Read the third-party Cursor model usage pool.")
+    usage_p.add_argument("--percent", type=float, help="Record a user-reported Other Models consumed percent.")
     usage_p.set_defaults(func=_cmd_cursor_usage)
 
-    dash_p = sub.add_parser("dashboard", help="Open a local read-only dashboard of the private workspace.")
+    dash_p = sub.add_parser("dashboard", help="Open a local dashboard of the private workspace.")
     dash_p.add_argument("--host", default="127.0.0.1")
     dash_p.add_argument("--port", type=int, default=8765)
     dash_p.add_argument("--no-browser", action="store_true")
@@ -153,15 +154,41 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_episode_ids(ep_plan)
     ep_plan.set_defaults(func=_cmd_episode_plan)
 
+    next_p = sub.add_parser("next", help="Show the next legal production task from persisted state.")
+    next_p.add_argument("--project")
+    next_p.add_argument("--episode")
+    next_p.add_argument("--execute", action="store_true")
+    next_p.set_defaults(func=_cmd_next)
+
     ep_status = episode_sub.add_parser("status", help="Show persisted episode state.")
     _add_episode_ids(ep_status)
     ep_status.set_defaults(func=_cmd_episode_status)
+
+    ep_next = episode_sub.add_parser("next", help="Show or execute the next legal episode task.")
+    _add_episode_ids(ep_next)
+    ep_next.add_argument("--execute", action="store_true")
+    ep_next.set_defaults(func=_cmd_episode_next)
 
     ep_approve = episode_sub.add_parser("approve", help="Record a human approval gate.")
     _add_episode_ids(ep_approve)
     ep_approve.add_argument("--gate", required=True, choices=["script", "preflight", "assets", "final"])
     ep_approve.add_argument("--note")
     ep_approve.set_defaults(func=_cmd_episode_approve)
+
+    ep_reject = episode_sub.add_parser("reject", help="Record REJECT or REQUEST_REVISION for a gate.")
+    _add_episode_ids(ep_reject)
+    ep_reject.add_argument("--gate", required=True, choices=["script", "preflight", "assets", "final"])
+    ep_reject.add_argument("--decision", required=True, choices=["REJECT", "REQUEST_REVISION"])
+    ep_reject.add_argument("--note", required=True)
+    ep_reject.set_defaults(func=_cmd_episode_reject)
+
+    ep_import_asset = episode_sub.add_parser("import-asset", help="Import a manually generated media file.")
+    _add_episode_ids(ep_import_asset)
+    ep_import_asset.add_argument("--shot", required=True)
+    ep_import_asset.add_argument("--kind", required=True, choices=["image", "video", "audio"])
+    ep_import_asset.add_argument("--from-file", type=Path, required=True)
+    ep_import_asset.add_argument("--new-attempt", action="store_true")
+    ep_import_asset.set_defaults(func=_cmd_episode_import_asset)
 
     ep_generate = episode_sub.add_parser("generate", help="Generate approved assets. Dry-run by default.")
     _add_episode_ids(ep_generate)
@@ -277,8 +304,11 @@ def _cmd_dashboard(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_cursor_usage(_args: argparse.Namespace) -> int:
-    result = read_cursor_usage()
+def _cmd_cursor_usage(args: argparse.Namespace) -> int:
+    if args.percent is not None:
+        result = write_usage_snapshot(args.percent, source="cli_user_reported")
+    else:
+        result = read_cursor_usage()
     print(json.dumps(result, indent=2))
     return 0 if result["status"] == "KNOWN" else 2
 
@@ -460,6 +490,37 @@ def _cmd_episode_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_next(args: argparse.Namespace) -> int:
+    from engine.pipeline.workflow import execute_next, inspect_episode, inspect_workspace
+
+    if args.project and args.episode:
+        project_path, episode_path = project_dir(args.project), episode_dir(args.project, args.episode)
+        payload = (
+            execute_next(project_path, episode_path, root=repo_root())
+            if args.execute
+            else inspect_episode(project_path, episode_path, root=repo_root())
+        )
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+    if args.execute:
+        raise ValidationError("`agentic-video next --execute` needs --project and --episode.")
+    print(json.dumps(inspect_workspace(repo_root()), indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_episode_next(args: argparse.Namespace) -> int:
+    from engine.pipeline.workflow import execute_next, inspect_episode
+
+    project_path, episode_path = _episode_paths(args)
+    payload = (
+        execute_next(project_path, episode_path, root=repo_root())
+        if args.execute
+        else inspect_episode(project_path, episode_path, root=repo_root())
+    )
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_episode_status(args: argparse.Namespace) -> int:
     _project_path, episode_path = _episode_paths(args)
     print(json.dumps(load_manifest(episode_path), indent=2))
@@ -476,6 +537,37 @@ def _cmd_episode_approve(args: argparse.Namespace) -> int:
         mark_selected_approved(manifest)
     save_manifest(episode_path, manifest)
     print(f"Recorded approval for gate '{args.gate}'. State is now {manifest['state']}.")
+    return 0
+
+
+def _cmd_episode_reject(args: argparse.Namespace) -> int:
+    _project_path, episode_path = _episode_paths(args)
+    manifest = load_manifest(episode_path)
+    reject_gate(
+        manifest,
+        args.gate,
+        decision=args.decision,
+        note=args.note,
+        episode_path=episode_path,
+    )
+    save_manifest(episode_path, manifest)
+    print(f"Recorded {args.decision} for gate '{args.gate}'. State is now {manifest['state']}.")
+    return 0
+
+
+def _cmd_episode_import_asset(args: argparse.Namespace) -> int:
+    from engine.pipeline.manual_media import import_manual_asset
+
+    project_path, episode_path = _episode_paths(args)
+    result = import_manual_asset(
+        project_path,
+        episode_path,
+        shot_id=args.shot,
+        kind=args.kind,
+        source=args.from_file,
+        new_attempt=args.new_attempt,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
 

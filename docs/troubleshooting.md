@@ -6,6 +6,17 @@ description: Fix install, FFmpeg, Higgsfield CLI, cost estimation, subtitle, and
 
 # Troubleshooting
 
+## How do I run this?
+
+Read [How to run](how-to-run.html). Then:
+
+```bash
+agentic-video doctor
+agentic-video next
+```
+
+Follow the printed next command. Do not reconstruct episode state from chat memory.
+
 ## `agentic-video` is not found
 
 ```bash
@@ -41,7 +52,7 @@ The MVP burns timestamped SRT files with FFmpeg's `subtitles` filter. Confirm th
 
 ## Cursor usage is UNKNOWN
 
-`agentic-video cursor-usage` returns UNKNOWN when no supported usage snapshot is available. Do not scrape the Cursor dashboard or paste account tokens. UNKNOWN is not below 50%. Ask once per episode for a bounded Cursor batch or a manual Claude handoff. The batch call limit is not a token or spending cap.
+`agentic-video cursor-usage` returns UNKNOWN when no supported usage snapshot is available. Individual accounts have no public usage API. Read the Other Models consumed share in Cursor Settings or at `https://cursor.com/dashboard`, then record it with `agentic-video cursor-usage --percent <n>` or the dashboard usage card. Do not scrape the Cursor dashboard or paste account tokens. UNKNOWN is not below 50%. Ask once per episode for a bounded Cursor batch or a manual Claude handoff. The batch call limit is not a token or spending cap.
 
 ## External authoring import failed
 
@@ -49,7 +60,7 @@ Keep the raw response in the private episode `handoff/` folder. Import keeps `la
 
 ## Dashboard does not start
 
-`agentic-video dashboard` binds to localhost only. If the port is busy, pass `--port` with a free port. The dashboard reads `workspace/` and does not create private projects by itself.
+`agentic-video dashboard` binds to localhost only. If the port is busy, pass `--port` with a free port. The dashboard reads `workspace/` and does not create private projects by itself. Refresh it to see whether Python, FFmpeg, Higgsfield, Muse notes, and series gates are ready. Higgsfield stays untested until the official CLI is installed and a read-only account check succeeds.
 
 If the dashboard opens with no projects, follow the on-screen first-run steps: `agentic-video init`, `agentic-video doctor`, then `agentic-video project create my-series`. Inspect `examples/sample-project/` for the public layout. Refresh after the project exists.
 

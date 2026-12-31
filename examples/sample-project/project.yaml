@@ -14,6 +14,9 @@ character_references_required: false
 #   source: muse
 #   pages: []
 generation:
+  # cli uses the official Higgsfield CLI after login. manual exports website prompts
+  # and waits for imported files. Website generation still needs spending approval.
+  mode: cli
   # Leave blank until live model discovery. Do not invent model IDs.
   # After Higgsfield login: higgsfield model list --json
   image_model: ""

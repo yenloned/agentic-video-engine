@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from engine.dashboard.connections import build_project_readiness, inspect_connections
 from engine.dashboard.guidelines import (
     inspect_setup,
     list_private_projects,
@@ -61,21 +62,29 @@ def build_workspace_snapshot(root: Path | None = None) -> dict[str, Any]:
     repo = root or repo_root()
     workspace = workspace_dir(repo)
     setup = inspect_setup(repo)
-    projects = [build_project_snapshot(name, repo) for name in list_private_projects(repo)]
+    connections = inspect_connections(repo)
+    projects = [
+        build_project_snapshot(name, repo, connections=connections) for name in list_private_projects(repo)
+    ]
     return {
         "workspace": str(workspace),
         "workspace_exists": workspace.is_dir(),
         "project_count": len(projects),
         "projects": projects,
         "layout_example": "examples/sample-project/",
-        "read_only": True,
+        "read_only": False,
         "setup": setup,
+        "connections": connections,
         "guidelines": pipeline_guidelines(),
         "next_steps": workspace_next_steps(setup),
     }
 
 
-def build_project_snapshot(name: str, root: Path | None = None) -> dict[str, Any]:
+def build_project_snapshot(
+    name: str,
+    root: Path | None = None,
+    connections: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     repo = root or repo_root()
     project_path = projects_dir(repo) / name
     project_yaml = _read_mapping(project_path / "project.yaml")
@@ -100,6 +109,7 @@ def build_project_snapshot(name: str, root: Path | None = None) -> dict[str, Any
         "character_references_required": bool(project_yaml.get("character_references_required")),
         "reel_reference": project_yaml.get("reel_reference") or {},
         "generation": {
+            "mode": str((project_yaml.get("generation") or {}).get("mode") or "cli"),
             "image_model": (project_yaml.get("generation") or {}).get("image_model") or "",
             "video_model": (project_yaml.get("generation") or {}).get("video_model") or "",
             "audio_model": (project_yaml.get("generation") or {}).get("audio_model") or "",
@@ -122,6 +132,10 @@ def build_project_snapshot(name: str, root: Path | None = None) -> dict[str, Any
         "tree": _tree(project_path, project_path),
     }
     snapshot["next_steps"] = project_next_steps(snapshot)
+    snapshot["readiness"] = build_project_readiness(
+        snapshot,
+        connections if connections is not None else inspect_connections(repo),
+    )
     return snapshot
 
 
@@ -160,6 +174,8 @@ def _episode_snapshot(project_path: Path, episode_path: Path) -> dict[str, Any]:
     return {
         "id": episode_path.name,
         "state": manifest.get("state") or "UNKNOWN",
+        "stage": manifest.get("stage"),
+        "status": manifest.get("status"),
         "script_version": manifest.get("script_version"),
         "storyboard_version": manifest.get("storyboard_version"),
         "ready_for_human_review": bool(manifest.get("ready_for_human_review")),

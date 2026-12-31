@@ -6,6 +6,8 @@ description: Install Agentic Video Engine, initialize the private workspace, and
 
 # Getting started
 
+If you only need the current run commands, read [How to run](how-to-run.html) first. After a workspace exists, run `agentic-video doctor` and `agentic-video next`.
+
 ## 1. Install local tools
 
 - Python 3.11+
@@ -45,7 +47,7 @@ agentic-video project create my-series
 
 Edit files under `workspace/projects/my-series/`. Those files stay local.
 
-To see the live workspace, including references, Muse reel-reference status, and the setup guideline, run `agentic-video dashboard`. If no private project exists yet, the dashboard shows the first-run steps. It is read-only and stays on localhost. See [Workspace dashboard](dashboard.html).
+To see the live workspace, including connection readiness, references, Muse reel-reference status, and the setup guideline, run `agentic-video dashboard`. If no private project exists yet, the dashboard shows the first-run steps. It stays on localhost and never asks for a password. See [Workspace dashboard](dashboard.html).
 
 `workspace/` is Git-ignored. Clone users should inspect `examples/sample-project/` for the standard private layout, including `character-bible.md`, narrator notes, writing rules, and `references/character-sheets/`.
 
@@ -82,7 +84,7 @@ If `authoring.mode` is `external`, Cursor must not write the story or hand Claud
 
 After a real draft exists, `episode qa` must return `PASS` before script approval. `PASS` is not human approval. If the private project sets a fixed story POV, the writer and reviewer apply that owner instead of choosing a POV per episode.
 
-To write or review with another model, run `agentic-video cursor-usage` and `agentic-video episode delegate` first. If reliable usage crosses the 50% gate, choose A or B for that named step. If usage is UNKNOWN, authorize one bounded episode batch or take the manual Claude prompt. A pasted Claude draft is not approval.
+To write or review with another model, run `agentic-video cursor-usage` and `agentic-video episode delegate` first. If usage is UNKNOWN, read the Other Models consumed share in Cursor Settings and record it with `agentic-video cursor-usage --percent <n>` or the dashboard. If reliable usage crosses the 50% gate, choose A or B for that named step. If usage stays UNKNOWN, authorize one bounded episode batch or take the manual Claude prompt. A pasted Claude draft is not approval.
 
 Discover models, set them in `project.yaml`, then:
 
@@ -91,3 +93,5 @@ agentic-video episode plan --project my-series --episode ep01
 ```
 
 Stop and review the credit estimate before approving spending.
+
+If the shots will be generated on the Higgsfield website, set `generation.mode: manual` and follow [Manual production](manual-production.html). After any interruption, run `agentic-video episode next --project my-series --episode ep01`.

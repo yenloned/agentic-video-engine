@@ -22,7 +22,9 @@ The engine reads those files. Users do not need to edit engine source to change 
 
 ## Persistence
 
-Episode state lives in `manifest.json` on disk. Chat memory is not authoritative.
+Episode state lives in `manifest.json` on disk. Chat memory is not authoritative. The manifest keeps the existing `state` machine and also stores derived `stage` and `status` fields. `agentic-video episode next` reads that file and returns the next legal task.
+
+`generation.mode: manual` exports Higgsfield website prompts and imports local media. CLI generation remains the paid automated path.
 
 ## Character sheets
 
@@ -46,7 +48,7 @@ The MVP implements Higgsfield only. Other providers can be added behind `Generat
 
 ## Workspace dashboard
 
-`agentic-video dashboard` serves a local read-only view of `workspace/`. It shows projects, episodes, character sheets, reference files, Muse reel-reference status, and the pipeline guideline. If no private project exists, it shows the first-run steps. It does not create the workspace, log in to Muse or Instagram, approve work, or spend credits. See [Workspace dashboard](dashboard.html).
+`agentic-video dashboard` serves a local view of `workspace/`. It shows a connections and readiness board, plus projects, episodes, character sheets, reference files, Muse reel-reference status, and the pipeline guideline. If no private project exists, it shows the first-run steps. It does not create the workspace, collect passwords, log in to Muse, Instagram, Claude, or Higgsfield, approve work, or spend credits. Official account login stays in the other site. See [Workspace dashboard](dashboard.html).
 
 ## Privacy
 

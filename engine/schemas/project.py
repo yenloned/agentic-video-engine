@@ -86,6 +86,9 @@ def _validate_project_yaml(data: dict[str, Any]) -> None:
     generation = data["generation"]
     if not isinstance(generation, dict):
         raise ValidationError("generation must be a mapping.")
+    mode = str(generation.get("mode") or "cli").strip() or "cli"
+    if mode not in {"cli", "manual"}:
+        raise ValidationError("generation.mode must be cli or manual.")
     output = data["output"]
     if not isinstance(output, dict):
         raise ValidationError("output must be a mapping.")

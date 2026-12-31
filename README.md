@@ -24,6 +24,8 @@ Automated generation uses Higgsfield credits. Website free or unlimited allowanc
 
 ## How to run
 
+The short runbook is [docs/how-to-run.md](docs/how-to-run.md). If a private workspace already exists, start with `agentic-video doctor` and `agentic-video next`.
+
 ### 1. Install
 
 ```bash
@@ -73,7 +75,7 @@ To view the live private workspace, including references and the setup guideline
 agentic-video dashboard
 ```
 
-The dashboard is read-only and binds to localhost. It shows Muse reel-reference status when a series is open. If no private project exists yet, it shows the first-run steps. See [docs/dashboard.md](docs/dashboard.md).
+The dashboard binds to localhost. It shows whether local tools, Higgsfield, Muse, and series gates are ready, plus Muse reel-reference status when a series is open. You can record Other Models usage and finish official Muse, Claude, and Instagram handoffs there. It never asks for a password. If no private project exists yet, it shows the first-run steps. See [docs/dashboard.md](docs/dashboard.md).
 
 ```text
 my-series/
@@ -149,8 +151,11 @@ If you want another model to write or review the script, check Cursor Other Mode
 
 ```bash
 agentic-video cursor-usage
+agentic-video cursor-usage --percent 12.5
 agentic-video episode delegate --project my-series --episode ep01 --task revise --model named-model --estimate-percent 2
 ```
+
+`--percent` records the Other Models consumed share you read in Cursor Settings. Individual accounts have no public usage API.
 
 If reliable usage is over 50%, or the next call may cross 50%, the command pauses and asks:
 
@@ -287,6 +292,14 @@ agentic-video project list
 agentic-video episode status --project my-series --episode ep01
 ```
 
+If a chat is interrupted, resume from disk:
+
+```bash
+agentic-video episode next --project my-series --episode ep01
+```
+
+For Higgsfield website generation, set `generation.mode: manual`, plan the episode, approve spending, then import each downloaded file with `episode import-asset`. See [docs/manual-production.md](docs/manual-production.md).
+
 ## Language
 
 The Agent can talk with you in Cantonese. Public documents stay in English.
@@ -315,6 +328,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT
 ## More detail
 
 - [Project site](https://yenloned.github.io/agentic-video-engine/)
+- [How to run](docs/how-to-run.md)
 - [Getting started](docs/getting-started.md)
 - [Customization](docs/customization.md)
 - [Architecture](docs/architecture.md)

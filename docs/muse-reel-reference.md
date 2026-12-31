@@ -57,7 +57,7 @@ agentic-video project reel-reference my-series export-prompt --page example.page
 
 `export-prompt` writes `references/muse-reel-prompt.md` and records `AWAITING_MANUAL_INPUT`. Paste the prompt into a fresh Muse chat. Save Muse's complete reply to a private file, then import it.
 
-`agentic-video dashboard` shows whether reel references are optional or required, the listed pages, prompt and import files, and the same check/export/import commands. The dashboard is read-only. It does not log in to Muse or Instagram.
+`agentic-video dashboard` shows whether reel references are optional or required, the listed pages, prompt and import files, and the same check/export/import commands. The Muse card opens `https://muse.ai/`, then lets you confirm the official login and paste the reply. The dashboard does not log in to Muse or Instagram and never asks for a password.
 
 A successful import writes:
 

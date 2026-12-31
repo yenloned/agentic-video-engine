@@ -5,6 +5,8 @@ alwaysApply: true
 
 # Workflow
 
+When the user asks how to run, start, resume, or continue, read `docs/how-to-run.md`, then run `agentic-video doctor` and `agentic-video next` if a workspace exists. Answer from those results.
+
 1. Initialize with `agentic-video init` and `agentic-video doctor`.
 2. Create a private project from public templates.
 3. Customize copied files only under `workspace/projects/<name>/`. Point clone users to `examples/sample-project/` for the public layout. `workspace/` is Git-ignored.
@@ -12,7 +14,7 @@ alwaysApply: true
 5. Load the private project's `project.yaml` `story_pov`, `storytelling.md`, and `creative-direction.md` when present. If POV is fixed, apply the configured owner. Do not choose a POV per episode.
 6. If an episode script is still a placeholder, follow the project's authoring mode. For `authoring.mode: external`, export `agentic-video episode export-prompt --mode NEW_EPISODE`. Claude invents the topic, premise, shots, and spoken lines unless the user filled the prompt `BLANK`. Cursor must not choose a topic, fill `BLANK`, draft a plot, quote proposed dialogue, or paste a Cursor-written script into chat or the prompt. For internal authoring, write the draft or give one complete standalone Claude prompt with the standard DRAFT output format.
 7. After a real script and storyboard exist, run `agentic-video episode qa`. If the verdict is REVISE or BLOCK, keep the findings and run QA again after a revision. For `authoring.mode: external`, export `REVISE_EPISODE` only when the current draft is a Claude `NEW_EPISODE` import or a later revision of that import. If the current draft is local, Cursor-written, or otherwise not from that Claude lineage, export `NEW_EPISODE` instead. Findings may cite shot evidence only. They must not include replacement dialogue, a new premise, or a rewritten script. PASS is not human approval. Recheck POV after storyboard or narration changes.
-8. Persist episode state in the manifest. Do not rely on chat memory.
+8. Persist episode state in the manifest. Do not rely on chat memory. After any interruption, run `agentic-video episode next --project <name> --episode <id>` and follow that command. Execute only safe automated steps. Stop for handoffs, missing customization, spending, and human approval.
 9. Discover Higgsfield models live. Do not invent model IDs or prices.
 10. Assemble with FFmpeg. Captions must already have timestamps.
 11. Export only after final approval and output validation.

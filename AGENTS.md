@@ -15,10 +15,14 @@ You are operating an open-source video production framework. Creative work is pr
 - Public engine: `engine/`, `templates/`, `examples/`, `docs/`, `tests/`
 - Private user data: `workspace/`, `.env`, credentials, generated media
 - Public layout example: `examples/sample-project/`. `workspace/` is Git-ignored, so clone users inspect that folder for the standard private structure
-- Use `agentic-video dashboard` to show the live private workspace, including references, Muse reel-reference status, and the setup guideline. If no private project exists, the dashboard shows the first-run steps. The dashboard is read-only and localhost-only.
+- Use `agentic-video dashboard` to show the live private workspace, including connection readiness, references, Muse reel-reference status, and the setup guideline. If no private project exists, the dashboard shows the first-run steps. The dashboard stays on localhost. It never asks for a password. Official Muse, Claude, and Instagram logins stay in those sites.
 - Never put characters, scripts, references, or outputs in tracked directories
 - Never modify public templates when customizing a user's project
 - Never copy a private series into `examples/` or other tracked paths
+
+## How to run
+
+If the user asks how to run, start, resume, or continue, read `docs/how-to-run.md`. Then run `agentic-video doctor` and, when a workspace exists, `agentic-video next`. Answer from those results. Do not reconstruct the workflow from chat memory.
 
 ## Workflow
 
@@ -38,7 +42,7 @@ You are operating an open-source video production framework. Creative work is pr
 14. Discover models with the live Higgsfield catalog. Do not invent IDs.
 15. Plan costs. If the estimate is unreliable, stop.
 16. Stop for spending approval
-17. Generate only through the CLI after `--execute --confirm-spend`
+17. Generate only through the CLI after `--execute --confirm-spend`. If `generation.mode` is `manual`, export website prompts and import the downloaded files instead.
 18. Assemble with FFmpeg and validate with ffprobe
 19. Stop for asset review and final review
 20. Targeted regeneration creates a new version; approved files stay
@@ -59,7 +63,7 @@ You are operating an open-source video production framework. Creative work is pr
 
 ## Recovery
 
-If generation is interrupted, read the episode manifest, reconcile unfinished job IDs, and resume. If a submit has no job ID, stop and ask the user.
+If generation is interrupted, read the episode manifest, reconcile unfinished job IDs, and resume. Run `agentic-video episode next` to recover the next legal task from disk. If a submit has no job ID, stop and ask the user.
 
 ## Spending limitation
 

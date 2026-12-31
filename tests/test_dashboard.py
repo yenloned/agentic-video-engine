@@ -6,6 +6,8 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
+import pytest
+
 from engine.cli import main
 from engine.dashboard.server import serve_dashboard
 from engine.dashboard.snapshot import build_workspace_snapshot, resolve_workspace_file
@@ -14,6 +16,11 @@ from engine.io_utils import read_yaml, write_yaml
 from engine.pipeline.reel_reference import export_muse_prompt
 from engine.projects import create_project
 from tests.helpers import make_ready_project
+
+
+@pytest.fixture(autouse=True)
+def stub_higgsfield_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("engine.dashboard.connections.resolve_cli", lambda: None)
 
 
 def test_snapshot_guides_when_no_private_project_exists(repo: Path) -> None:
@@ -31,6 +38,32 @@ def test_snapshot_guides_when_no_private_project_exists(repo: Path) -> None:
     assert "create_workspace" in ids
     assert "create_private_series" in ids
     assert not (repo / "workspace").exists()
+    connections = snapshot["connections"]
+    ids_found = {item["id"] for item in connections["items"]}
+    assert ids_found >= {
+        "python",
+        "ffmpeg",
+        "ffprobe",
+        "gitignore",
+        "workspace",
+        "higgsfield_cli",
+        "higgsfield_connection",
+        "cursor_other_models",
+        "muse",
+        "claude",
+        "instagram",
+    }
+    assert connections["local_ready"] is False
+    assert connections["paid_generation_ready"] is False
+    higgsfield = next(item for item in connections["items"] if item["id"] == "higgsfield_connection")
+    assert higgsfield["status"] == "UNTESTED"
+    assert higgsfield["ready"] is False
+    usage = next(item for item in connections["items"] if item["id"] == "cursor_other_models")
+    assert usage["status"] == "UNKNOWN"
+    assert usage["ready"] is False
+    muse = next(item for item in connections["items"] if item["id"] == "muse")
+    assert muse["status"] == "MANUAL"
+    assert muse["ready"] is False
 
 
 def test_snapshot_reads_private_workspace_layout(repo: Path) -> None:
@@ -54,6 +87,10 @@ def test_snapshot_reads_private_workspace_layout(repo: Path) -> None:
     assert reel["needed"] is False
     assert reel["files"]["prompt"] is False
     assert (project / "references" / "README.md").is_file()
+    readiness_ids = {entry["id"] for entry in item["readiness"]["items"]}
+    assert readiness_ids >= {"customization", "character_sheets", "muse_notes", "generation_mode", "models"}
+    assert any(entry["id"] == "episode:ep01" for entry in item["readiness"]["items"])
+    assert item["generation"]["mode"] == "cli"
 
 
 def test_snapshot_reports_muse_handoff_state(repo: Path) -> None:
@@ -112,6 +149,8 @@ def test_dashboard_http_serves_snapshot_and_blocks_escape(repo: Path) -> None:
         assert payload["projects"][0]["next_steps"]
         assert payload["projects"][0]["next_steps"][0]["id"]
         assert payload["projects"][0]["reel_reference_status"]["commands"]["export"]
+        assert payload["connections"]["items"]
+        assert payload["projects"][0]["readiness"]["items"]
         with urlopen(f"http://{host}:{port}/static/i18n.js", timeout=5) as response:
             i18n_again = response.read().decode("utf-8")
         assert "museTitle" in i18n_again
@@ -120,6 +159,13 @@ def test_dashboard_http_serves_snapshot_and_blocks_escape(repo: Path) -> None:
         assert "renderMusePanel" in app_js
         assert "doThisNow" in app_js
         assert "copy-btn" in app_js
+        assert "renderConnections" in app_js
+        assert "renderConnectPanel" in app_js
+        assert 'type="password"' not in html
+        with urlopen(f"http://{host}:{port}/static/i18n.js", timeout=5) as response:
+            i18n_board = response.read().decode("utf-8")
+        assert "connectionsTitle" in i18n_board
+        assert "連線與是否就緒" in i18n_board
         with urlopen(f"http://{host}:{port}/static/i18n.js", timeout=5) as response:
             i18n_labels = response.read().decode("utf-8")
         assert "Character sheet" in i18n_labels
@@ -148,6 +194,8 @@ def test_dashboard_http_empty_workspace_includes_first_run_guide(repo: Path) -> 
         assert payload["project_count"] == 0
         assert payload["next_steps"]
         assert any("init" in (step.get("command") or "") for step in payload["next_steps"])
+        assert payload["connections"]["local_ready"] is False
+        assert any(item["id"] == "higgsfield_connection" for item in payload["connections"]["items"])
         assert not (repo / "workspace").exists()
     finally:
         server.shutdown()

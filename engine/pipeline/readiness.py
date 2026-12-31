@@ -41,7 +41,11 @@ def check_project_customization(project_path: Path, root: Path | None = None) ->
     _check_story_pov(missing, loaded["project.yaml"], loaded["characters.yaml"])
     _check_characters(missing, project_path, loaded["project.yaml"], loaded["characters.yaml"], templates)
     _check_narrator(missing, loaded["narrator.yaml"], templates / "narrator.example.yaml")
-    _check_generation_preferences(missing, loaded["project.yaml"], require_models=False)
+    _check_generation_preferences(
+        missing,
+        loaded["project.yaml"],
+        require_models=False,
+    )
     from engine.pipeline.reel_reference import missing_reel_reference_items
 
     missing.extend(missing_reel_reference_items(project_path, root=root))
@@ -98,8 +102,14 @@ def check_episode_readiness(
                 )
             )
 
-    _check_generation_preferences(missing, loaded["project.yaml"], require_models=require_models)
-    if require_models:
+    generation = loaded["project.yaml"].get("generation") or {}
+    manual = str(generation.get("mode") or "cli").strip() == "manual"
+    _check_generation_preferences(
+        missing,
+        loaded["project.yaml"],
+        require_models=require_models and not manual,
+    )
+    if require_models and not manual:
         _check_models_for_storyboard(missing, loaded["project.yaml"], episode_path)
         _check_voice_for_narration(missing, loaded["narrator.yaml"], episode_path)
 

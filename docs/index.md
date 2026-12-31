@@ -28,16 +28,18 @@ agentic-video doctor
 agentic-video init
 ```
 
-Read the full [how to run guide](https://github.com/yenloned/agentic-video-engine#how-to-run) on GitHub.
+Read the full [how to run guide](how-to-run.html). If a private workspace already exists, start with `agentic-video doctor` and `agentic-video next`.
 
 ## Documentation
 
+- [How to run](how-to-run.html)
 - [Getting started](getting-started.html)
 - [Customization](customization.html)
 - [Architecture](architecture.html)
 - [Muse reel reference](muse-reel-reference.html)
 - [Workspace dashboard](dashboard.html)
 - [Story QA](story-qa.html)
+- [Manual production](manual-production.html)
 - [External authoring](external-authoring.html)
 - [Sample project layout](https://github.com/yenloned/agentic-video-engine/tree/main/examples/sample-project)
 - [Higgsfield setup](higgsfield-integration.html)

@@ -21,6 +21,19 @@ STATES = (
 )
 
 GATES = ("script", "preflight", "assets", "final")
+DECISIONS = ("APPROVE", "REJECT", "REQUEST_REVISION")
+STAGE_STATUS = {
+    "DRAFT": ("STORY_DEVELOPMENT", "READY"),
+    "AWAITING_MANUAL_INPUT": ("STORY_DEVELOPMENT", "WAITING_FOR_HUMAN"),
+    "SCRIPT_APPROVED": ("VISUAL_PLANNING", "READY"),
+    "PREFLIGHT_APPROVED": ("IMAGE_GENERATION", "READY"),
+    "GENERATING": ("VIDEO_GENERATION", "RUNNING"),
+    "REVIEW_REQUIRED": ("VIDEO_REVIEW", "WAITING_FOR_APPROVAL"),
+    "ASSEMBLING": ("ASSEMBLY", "RUNNING"),
+    "FINAL_REVIEW": ("FINAL_REVIEW", "WAITING_FOR_APPROVAL"),
+    "COMPLETED": ("COMPLETED", "DONE"),
+    "FAILED": ("FAILED", "FAILED"),
+}
 
 
 def utc_now() -> str:
@@ -62,6 +75,9 @@ def new_manifest(
         "jobs": [],
         "assets": {"shots": {}, "narration": {"versions": {}, "selected_version": None}},
         "approvals": empty_approvals(),
+        "stage": "STORY_DEVELOPMENT",
+        "status": "READY",
+        "approval_log": [],
         "retry_counts": {},
         "credits": {
             "estimated": None,
@@ -112,4 +128,18 @@ def validate_manifest(data: Any) -> dict[str, Any]:
     for gate in GATES:
         if gate not in approvals:
             raise ValidationError(f"Manifest approvals missing gate '{gate}'.")
+    data.setdefault("approval_log", [])
+    apply_stage_status(data)
     return data
+
+
+def apply_stage_status(manifest: dict[str, Any]) -> dict[str, Any]:
+    stage, status = STAGE_STATUS.get(str(manifest.get("state") or ""), ("FAILED", "FAILED"))
+    script_decision = (manifest.get("approvals") or {}).get("script", {}).get("decision")
+    if manifest.get("state") == "DRAFT" and script_decision == "REQUEST_REVISION":
+        status = "WAITING_FOR_HUMAN"
+    if manifest.get("state") == "DRAFT" and manifest.get("ready_for_human_review"):
+        stage, status = "STORY_APPROVAL", "WAITING_FOR_APPROVAL"
+    manifest["stage"] = stage
+    manifest["status"] = status
+    return manifest

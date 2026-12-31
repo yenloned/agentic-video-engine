@@ -8,6 +8,7 @@ const state = {
 
 const els = {
   workspacePath: document.getElementById("workspace-path"),
+  connectionsPanel: document.getElementById("connections-panel"),
   projectList: document.getElementById("project-list"),
   empty: document.getElementById("empty"),
   guide: document.getElementById("guide"),
@@ -85,6 +86,7 @@ function render() {
   document.querySelectorAll(".view-switch button").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === state.view);
   });
+  renderConnections();
   renderList();
   const projects = state.snapshot.projects || [];
   if (state.view === "guide") {
@@ -165,13 +167,260 @@ function currentNextSteps() {
   return state.snapshot.next_steps || [];
 }
 
+function renderConnections() {
+  const connections = state.snapshot.connections || {};
+  const project = currentProject();
+  const items = [...(connections.items || [])];
+  if (project && project.readiness && project.readiness.items) {
+    items.push(...project.readiness.items);
+  }
+  const localReady = Boolean(connections.local_ready);
+  const paidReady = Boolean(connections.paid_generation_ready);
+  const projectReady = project ? Boolean((project.readiness || {}).ready) : false;
+  const summary = [
+    pill(localReady ? t(state.lang, "localReady") : t(state.lang, "localNotReady"), localReady ? "good" : "bad"),
+    pill(paidReady ? t(state.lang, "paidReady") : t(state.lang, "paidNotReady"), paidReady ? "good" : "warn"),
+  ];
+  if (project) {
+    summary.push(pill(projectReady ? t(state.lang, "projectReady") : t(state.lang, "projectNotReady"), projectReady ? "good" : "warn"));
+  }
+  els.connectionsPanel.innerHTML = `
+    <article class="connections-board">
+      <div class="connections-head">
+        <div>
+          <p class="eyebrow">${escapeHtml(t(state.lang, "statusBoard"))}</p>
+          <h2>${escapeHtml(t(state.lang, "connectionsTitle"))}</h2>
+          <p class="muted">${escapeHtml(t(state.lang, "connectionsHint"))}</p>
+        </div>
+        <div class="pills">${summary.join("")}</div>
+      </div>
+      ${renderConnectionTable(items)}
+      ${renderConnectPanel(project)}
+    </article>
+  `;
+  bindConnect(els.connectionsPanel);
+}
+
+function renderConnectPanel(project) {
+  const connect = (state.snapshot.connections || {}).connect || {};
+  const urls = connect.urls || {};
+  const confirmed = connect.confirmed || {};
+  const episode = project && (project.episodes || [])[0];
+  const external = project && (project.authoring || {}).mode === "external";
+  return `
+    <h3 class="section-title">${escapeHtml(t(state.lang, "connectTitle"))}</h3>
+    <p class="muted">${escapeHtml(t(state.lang, "connectHint"))}</p>
+    <div class="connect-grid">
+      <article class="connect-card">
+        <h3>${escapeHtml(t(state.lang, "usageCard"))}</h3>
+        <p>${escapeHtml(t(state.lang, "usageHelp"))}</p>
+        <div class="connect-actions">
+          <a href="${escapeHtml(urls.cursor_usage || "https://cursor.com/dashboard")}" target="_blank" rel="noreferrer">${escapeHtml(t(state.lang, "openUsage"))}</a>
+        </div>
+        <label for="usage-percent">${escapeHtml(t(state.lang, "usagePercent"))}</label>
+        <input id="usage-percent" type="number" min="0" max="1000" step="0.1" />
+        <div class="connect-actions">
+          <button type="button" data-connect="usage">${escapeHtml(t(state.lang, "saveUsage"))}</button>
+        </div>
+        <p class="connect-status muted" data-status="usage"></p>
+      </article>
+      <article class="connect-card">
+        <h3>${escapeHtml(t(state.lang, "museCard"))}</h3>
+        <p>${escapeHtml(confirmed.muse ? t(state.lang, "readyYes") : t(state.lang, "readyNo"))}</p>
+        <div class="connect-actions">
+          <a href="${escapeHtml(urls.muse || "https://muse.ai/")}" target="_blank" rel="noreferrer">${escapeHtml(t(state.lang, "openMuse"))}</a>
+          <button type="button" data-connect="confirm" data-target="muse">${escapeHtml(t(state.lang, "confirmConnect"))}</button>
+        </div>
+        ${project ? `
+          <label for="muse-pages">${escapeHtml(t(state.lang, "instagramPages"))}</label>
+          <input id="muse-pages" type="text" />
+          <div class="connect-actions">
+            <button type="button" data-connect="muse-export">${escapeHtml(t(state.lang, "exportMuse"))}</button>
+            <button type="button" data-connect="copy-prompt" data-kind="muse">${escapeHtml(t(state.lang, "copyPrompt"))}</button>
+          </div>
+          <label for="muse-paste">${escapeHtml(t(state.lang, "musePaste"))}</label>
+          <textarea id="muse-paste"></textarea>
+          <div class="connect-actions">
+            <button type="button" data-connect="muse-import">${escapeHtml(t(state.lang, "importMuse"))}</button>
+          </div>
+        ` : `<p class="muted">${escapeHtml(t(state.lang, "connectNeedProject"))}</p>`}
+        <p class="connect-status muted" data-status="muse"></p>
+      </article>
+      <article class="connect-card">
+        <h3>${escapeHtml(t(state.lang, "claudeCard"))}</h3>
+        <p>${escapeHtml(confirmed.claude ? t(state.lang, "readyYes") : t(state.lang, "readyNo"))}</p>
+        <div class="connect-actions">
+          <a href="${escapeHtml(urls.claude || "https://claude.ai/")}" target="_blank" rel="noreferrer">${escapeHtml(t(state.lang, "openClaude"))}</a>
+          <button type="button" data-connect="confirm" data-target="claude">${escapeHtml(t(state.lang, "confirmConnect"))}</button>
+        </div>
+        ${!project ? `<p class="muted">${escapeHtml(t(state.lang, "connectNeedProject"))}</p>` : ""}
+        ${project && !episode ? `<p class="muted">${escapeHtml(t(state.lang, "connectNeedEpisode"))}</p>` : ""}
+        ${project && episode && !external ? `<p class="muted">${escapeHtml(t(state.lang, "connectNeedExternal"))}</p>` : ""}
+        ${project && episode && external ? `
+          <label for="claude-blank">${escapeHtml(t(state.lang, "claudeBlank"))}</label>
+          <input id="claude-blank" type="text" placeholder="[BLANK]" />
+          <div class="connect-actions">
+            <button type="button" data-connect="claude-export">${escapeHtml(t(state.lang, "exportClaude"))}</button>
+            <button type="button" data-connect="copy-prompt" data-kind="claude">${escapeHtml(t(state.lang, "copyPrompt"))}</button>
+          </div>
+          <label for="claude-paste">${escapeHtml(t(state.lang, "claudePaste"))}</label>
+          <textarea id="claude-paste"></textarea>
+          <div class="connect-actions">
+            <button type="button" data-connect="claude-import">${escapeHtml(t(state.lang, "importClaude"))}</button>
+          </div>
+        ` : ""}
+        <p class="connect-status muted" data-status="claude"></p>
+      </article>
+      <article class="connect-card">
+        <h3>${escapeHtml(t(state.lang, "instagramCard"))}</h3>
+        <p>${escapeHtml(confirmed.instagram ? t(state.lang, "readyYes") : t(state.lang, "readyNo"))}</p>
+        <div class="connect-actions">
+          <a href="${escapeHtml(urls.instagram || "https://www.instagram.com/accounts/login/")}" target="_blank" rel="noreferrer">${escapeHtml(t(state.lang, "openInstagram"))}</a>
+          <a href="${escapeHtml(urls.muse || "https://muse.ai/")}" target="_blank" rel="noreferrer">${escapeHtml(t(state.lang, "openMuse"))}</a>
+          <button type="button" data-connect="confirm" data-target="instagram">${escapeHtml(t(state.lang, "confirmConnect"))}</button>
+        </div>
+        <p class="connect-status muted" data-status="instagram"></p>
+      </article>
+    </div>
+  `;
+}
+
+async function postJson(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || "Request failed");
+  return payload;
+}
+
+function setConnectStatus(root, key, message, bad) {
+  const node = root.querySelector(`[data-status="${key}"]`);
+  if (!node) return;
+  node.textContent = message;
+  node.style.color = bad ? "var(--bad)" : "var(--good)";
+}
+
+function bindConnect(root) {
+  if (!root) return;
+  root.querySelectorAll("[data-connect]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const project = currentProject();
+      const episode = project && (project.episodes || [])[0];
+      const action = button.dataset.connect;
+      try {
+        if (action === "usage") {
+          const value = root.querySelector("#usage-percent").value;
+          await postJson("/api/cursor-usage", { percent_used: value });
+          setConnectStatus(root, "usage", t(state.lang, "saved"), false);
+          await loadSnapshot();
+          return;
+        }
+        if (action === "confirm") {
+          await postJson("/api/connect", { target: button.dataset.target });
+          setConnectStatus(root, button.dataset.target, t(state.lang, "saved"), false);
+          await loadSnapshot();
+          return;
+        }
+        if (!project) throw new Error(t(state.lang, "connectNeedProject"));
+        if (action === "muse-export") {
+          const pages = (root.querySelector("#muse-pages") || {}).value || "";
+          const result = await postJson("/api/muse/export", { project: project.id, pages });
+          setConnectStatus(root, "muse", result.prompt_path || t(state.lang, "saved"), false);
+          await loadSnapshot();
+          return;
+        }
+        if (action === "muse-import") {
+          const paste = (root.querySelector("#muse-paste") || {}).value || "";
+          await postJson("/api/muse/import", { project: project.id, paste });
+          setConnectStatus(root, "muse", t(state.lang, "saved"), false);
+          await loadSnapshot();
+          return;
+        }
+        if (action === "claude-export") {
+          if (!episode) throw new Error(t(state.lang, "connectNeedEpisode"));
+          const blank = (root.querySelector("#claude-blank") || {}).value || "";
+          const result = await postJson("/api/claude/export", {
+            project: project.id,
+            episode: episode.id,
+            blank,
+            mode: "NEW_EPISODE",
+          });
+          setConnectStatus(root, "claude", result.prompt_path || t(state.lang, "saved"), false);
+          await loadSnapshot();
+          return;
+        }
+        if (action === "claude-import") {
+          if (!episode) throw new Error(t(state.lang, "connectNeedEpisode"));
+          const paste = (root.querySelector("#claude-paste") || {}).value || "";
+          await postJson("/api/claude/import", { project: project.id, episode: episode.id, paste });
+          setConnectStatus(root, "claude", t(state.lang, "saved"), false);
+          await loadSnapshot();
+          return;
+        }
+        if (action === "copy-prompt") {
+          if (!project) throw new Error(t(state.lang, "connectNeedProject"));
+          const kind = button.dataset.kind;
+          const episodeQuery = kind === "claude" && episode ? `&episode=${encodeURIComponent(episode.id)}` : "";
+          const response = await fetch(`/api/prompt?project=${encodeURIComponent(project.id)}&kind=${encodeURIComponent(kind)}${episodeQuery}`);
+          const payload = await response.json();
+          if (!payload.text) throw new Error(payload.error || t(state.lang, "connectNeedProject"));
+          const copied = await copyText(payload.text);
+          setConnectStatus(root, kind, copied ? t(state.lang, "copied") : t(state.lang, "copy"), !copied);
+        }
+      } catch (error) {
+        const key = action === "usage" ? "usage" : action && action.startsWith("claude") ? "claude" : action === "confirm" ? button.dataset.target : action && action.startsWith("copy") ? button.dataset.kind : "muse";
+        setConnectStatus(root, key, error.message || String(error), true);
+      }
+    });
+  });
+}
+
+function renderConnectionTable(items) {
+  if (!items.length) return `<p class="muted">${escapeHtml(t(state.lang, "noConnections"))}</p>`;
+  const rows = items.map((item) => {
+    const tone = item.tone || (item.ready ? "good" : "warn");
+    const readyLabel = item.ready ? t(state.lang, "readyYes") : t(state.lang, "readyNo");
+    return `<tr>
+      <td><strong>${escapeHtml(translateConnectionLabel(state.lang, item))}</strong></td>
+      <td><span class="connection-ready ${tone}">${escapeHtml(readyLabel)}</span></td>
+      <td>${escapeHtml(translateConnectionStatus(state.lang, item.status))}</td>
+      <td>${escapeHtml(item.detail || "")}${item.next_action ? `<p class="connection-detail">${escapeHtml(item.next_action)}</p>` : ""}</td>
+    </tr>`;
+  }).join("");
+  return `<table class="connection-table">
+    <thead><tr>
+      <th>${escapeHtml(t(state.lang, "connectionName"))}</th>
+      <th>${escapeHtml(t(state.lang, "readyColumn"))}</th>
+      <th>${escapeHtml(t(state.lang, "status"))}</th>
+      <th>${escapeHtml(t(state.lang, "connectionDetail"))}</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
 function renderSetupStatus(setup) {
   const tools = setup.tools || {};
+  const connections = (state.snapshot && state.snapshot.connections) || {};
+  const higgsfieldCli = (connections.items || []).find((item) => item.id === "higgsfield_cli") || {};
+  const higgsfield = (connections.items || []).find((item) => item.id === "higgsfield_connection") || {};
   const pills = [
     pill(setup.workspace_exists ? t(state.lang, "workspaceReady") : t(state.lang, "workspaceMissing"), setup.workspace_exists ? "good" : "bad"),
     pill(setup.has_projects ? t(state.lang, "projectCount", { count: (setup.project_names || []).length }) : t(state.lang, "noPrivateProject"), setup.has_projects ? "good" : "warn"),
+    pill(tools.python && tools.python.ok ? t(state.lang, "pythonFound") : t(state.lang, "pythonMissing"), tools.python && tools.python.ok ? "good" : "bad"),
     pill(tools.ffmpeg && tools.ffmpeg.ok ? t(state.lang, "ffmpegFound") : t(state.lang, "ffmpegMissing"), tools.ffmpeg && tools.ffmpeg.ok ? "good" : "warn"),
+    pill(tools.ffprobe && tools.ffprobe.ok ? t(state.lang, "ffprobeFound") : t(state.lang, "ffprobeMissing"), tools.ffprobe && tools.ffprobe.ok ? "good" : "warn"),
     pill(tools.gitignore && tools.gitignore.ok ? t(state.lang, "workspaceIgnored") : t(state.lang, "gitignoreAttention"), tools.gitignore && tools.gitignore.ok ? "good" : "bad"),
+    pill(
+      higgsfieldCli.ready ? t(state.lang, "higgsfieldCliReady") : t(state.lang, "higgsfieldCliOptional"),
+      higgsfieldCli.ready ? "good" : "warn",
+    ),
+    pill(
+      higgsfield.ready ? t(state.lang, "higgsfieldConnected") : t(state.lang, "higgsfieldNotConnected"),
+      higgsfield.ready ? "good" : "warn",
+    ),
   ];
   return `<div class="pills status-row">${pills.join("")}</div>`;
 }
@@ -339,7 +588,7 @@ function renderOverview(project) {
     <h3 class="section-title">${escapeHtml(t(state.lang, "seriesSetup"))}</h3>
     <div class="cards">
       <article class="card"><h3>${escapeHtml(t(state.lang, "characters"))}</h3><p>${project.characters.map((item) => escapeHtml(item.name || item.id)).join(", ") || escapeHtml(t(state.lang, "none"))}</p></article>
-      <article class="card"><h3>${escapeHtml(t(state.lang, "models"))}</h3><p>${escapeHtml(t(state.lang, "image"))}: ${escapeHtml(project.generation.image_model || t(state.lang, "unset"))}<br>${escapeHtml(t(state.lang, "video"))}: ${escapeHtml(project.generation.video_model || t(state.lang, "unset"))}<br>${escapeHtml(t(state.lang, "audio"))}: ${escapeHtml(project.generation.audio_model || t(state.lang, "unset"))}</p></article>
+      <article class="card"><h3>${escapeHtml(t(state.lang, "models"))}</h3><p>${escapeHtml(t(state.lang, "generationMode"))}: ${escapeHtml(project.generation.mode || "cli")}<br>${escapeHtml(t(state.lang, "image"))}: ${escapeHtml(project.generation.image_model || t(state.lang, "unset"))}<br>${escapeHtml(t(state.lang, "video"))}: ${escapeHtml(project.generation.video_model || t(state.lang, "unset"))}<br>${escapeHtml(t(state.lang, "audio"))}: ${escapeHtml(project.generation.audio_model || t(state.lang, "unset"))}</p></article>
       <article class="card"><h3>${escapeHtml(t(state.lang, "platforms"))}</h3><p>${escapeHtml((project.platforms && project.platforms.primary) || t(state.lang, "unset"))}</p></article>
       <article class="card"><h3>${escapeHtml(t(state.lang, "museTitle"))}</h3><p>${escapeHtml(reelSummary(project))}</p><p class="muted">${escapeHtml(t(state.lang, "openReferences"))}</p><button type="button" class="text-btn" data-open-tab="references">${escapeHtml(t(state.lang, "viewDetails"))}</button></article>
     </div>
@@ -359,7 +608,8 @@ function renderEpisodeGlance(project) {
     <div class="cards">${episodes.map((episode) => `
       <article class="card">
         <h3>${escapeHtml(episode.id)}</h3>
-        <p>${escapeHtml(t(state.lang, "state"))}: ${escapeHtml(episode.state)}</p>
+        <p>${escapeHtml(t(state.lang, "state"))}: ${escapeHtml(episode.state)}${episode.stage ? ` · ${escapeHtml(episode.stage)}` : ""}${episode.status ? ` · ${escapeHtml(episode.status)}` : ""}</p>
+        <p class="muted">${escapeHtml(t(state.lang, "handoff"))}: ${escapeHtml(episode.manual_handoff || t(state.lang, "noneValue"))}</p>
         <p class="muted">${escapeHtml(t(state.lang, "approvalGates"))}: ${escapeHtml(t(state.lang, "script"))} ${yesNo(episode.approvals.script)}, ${escapeHtml(t(state.lang, "preflight"))} ${yesNo(episode.approvals.preflight)}, ${escapeHtml(t(state.lang, "assets"))} ${yesNo(episode.approvals.assets)}, ${escapeHtml(t(state.lang, "final"))} ${yesNo(episode.approvals.final)}</p>
       </article>`).join("")}</div>
   `;
@@ -471,7 +721,7 @@ function renderEpisodes(project) {
   const html = (project.episodes || []).map((episode) => `
     <article class="episode">
       <h3>${escapeHtml(episode.id)}</h3>
-      <p>${escapeHtml(t(state.lang, "state"))}: ${escapeHtml(episode.state)} · ${escapeHtml(t(state.lang, "scriptVersion", { version: episode.script_version || "?" }))} · ${escapeHtml(t(state.lang, "shots"))}: ${episode.shot_count} · ${escapeHtml(t(state.lang, "captions"))}: ${episode.caption_count}</p>
+      <p>${escapeHtml(t(state.lang, "state"))}: ${escapeHtml(episode.state)}${episode.stage ? ` · ${escapeHtml(episode.stage)}` : ""}${episode.status ? ` · ${escapeHtml(episode.status)}` : ""} · ${escapeHtml(t(state.lang, "scriptVersion", { version: episode.script_version || "?" }))} · ${escapeHtml(t(state.lang, "shots"))}: ${episode.shot_count} · ${escapeHtml(t(state.lang, "captions"))}: ${episode.caption_count}</p>
       <p>${escapeHtml(t(state.lang, "approvals"))}: ${escapeHtml(t(state.lang, "script"))} ${yesNo(episode.approvals.script)}, ${escapeHtml(t(state.lang, "preflight"))} ${yesNo(episode.approvals.preflight)}, ${escapeHtml(t(state.lang, "assets"))} ${yesNo(episode.approvals.assets)}, ${escapeHtml(t(state.lang, "final"))} ${yesNo(episode.approvals.final)}</p>
       <p class="muted">${escapeHtml(t(state.lang, "handoff"))}: ${escapeHtml(episode.manual_handoff || t(state.lang, "noneValue"))}</p>
       <p>${(episode.files || []).map((name) => fileButton(project.id, `episodes/${episode.id}/${name}`, name)).join(" ")}</p>
@@ -512,6 +762,19 @@ async function openPreview(projectId, path) {
   els.preview.classList.remove("hidden");
   els.previewTitle.textContent = `${projectId}/${path}`;
   els.previewBody.textContent = payload.text || payload.error || t(state.lang, "noPreview");
+}
+
+function translateConnectionLabel(lang, item) {
+  const labels = CONNECTION_LABELS[lang] || CONNECTION_LABELS.en;
+  if (String(item.id || "").startsWith("episode:")) {
+    return t(lang, "episodeNamed", { id: String(item.id).slice("episode:".length) });
+  }
+  return labels[item.id] || item.label || item.id;
+}
+
+function translateConnectionStatus(lang, status) {
+  const labels = CONNECTION_STATUSES[lang] || CONNECTION_STATUSES.en;
+  return labels[status] || status || "";
 }
 
 function pill(label, tone) {

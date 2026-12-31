@@ -25,6 +25,31 @@ code { font-family: Consolas, monospace; color: var(--accent); }
 .lang-switch { display: flex; gap: 6px; }
 .lang-switch button.active, .tabs button.active, .view-switch button.active { border-color: var(--accent); color: var(--accent); }
 .layout { min-height: calc(100vh - 88px); }
+.connections-panel { padding: 16px 28px 0; }
+.connections-board { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.connections-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.connections-head h2 { margin: 0; font-size: 18px; }
+.connection-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.connection-table th, .connection-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); }
+.connection-table th { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.connection-table td { font-size: 13px; }
+.connection-table td:nth-child(2),
+.connection-table td:nth-child(3) { white-space: nowrap; width: 1%; }
+.connection-ready { font-weight: 600; white-space: nowrap; }
+.connection-ready.good { color: var(--good); }
+.connection-ready.warn { color: var(--warn); }
+.connection-ready.bad { color: var(--bad); }
+.connection-detail { color: var(--muted); margin: 4px 0 0; }
+.connect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+.connect-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.connect-card h3 { margin: 0 0 8px; font-size: 15px; }
+.connect-card p { margin: 0 0 8px; }
+.connect-card label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 13px; }
+.connect-card input, .connect-card textarea { width: 100%; background: #12110f; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: inherit; }
+.connect-card textarea { min-height: 110px; resize: vertical; }
+.connect-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.connect-actions a, .connect-actions button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; }
+.connect-status { min-height: 1.2em; margin-top: 8px; }
 .sidebar { width: 280px; padding: 20px; border-right: 1px solid var(--line); background: #171512; }
 .project-list { display: grid; gap: 8px; margin: 16px 0; }
 .project-list button { text-align: left; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
@@ -84,6 +109,11 @@ code { font-family: Consolas, monospace; color: var(--accent); }
   .project-list { margin: 10px 0; }
   .sidebar .hint { display: none; }
   .content { padding: 16px 16px 32px; }
+  .connections-panel { padding: 12px 16px 0; }
+  .connection-table, .connection-table thead, .connection-table tbody, .connection-table tr, .connection-table th, .connection-table td { display: block; }
+  .connection-table thead { display: none; }
+  .connection-table tr { border-top: 1px solid var(--line); padding: 8px 0; }
+  .connection-table td { border: 0; padding: 2px 0; }
   .hero { margin-bottom: 10px; gap: 10px; }
   .status-row, .pills { margin-bottom: 8px; }
   .tabs { margin: 4px 0 12px; }
